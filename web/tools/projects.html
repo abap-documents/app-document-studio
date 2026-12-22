@@ -16,14 +16,14 @@
 <label>Buyer <input id="buyer" value="North GmbH" maxlength="60"></label>
 <label>Item name ; quantity ; net unit price<textarea id="rows" rows="5">Pump;2;125.00
 Seal;4;6.50</textarea></label>
-<button id="generate">Generate</button><button id="save">Save revision</button><button id="export">Export JSON</button>
+<button id="generate" disabled>Generate</button><button id="save" disabled>Save revision</button><button id="export" disabled>Export JSON</button>
 <label>Import JSON <input type="file" accept=".json" id="import"></label>
 </section><section><h2>02 · Correspondence</h2>
 <label>Search templates <input type="search" id="search"></label><label>Category <select id="group"><option value="">All</option></select></label>
 <label>Message <select id="message"></select></label><details><summary>Browse previews</summary><div id="cards"></div></details><pre id="preview"></pre>
 <p>Open in the same tab. Save a revision first to keep edits.</p><div id="editors"></div>
 </section></div>
-<section><output id="status" role="status"></output><div id="files"></div><iframe hidden sandbox title="Generated order"></iframe></section>
+<section><output id="status" role="status">Loading templates…</output><div id="files"></div><iframe hidden sandbox title="Generated order"></iframe></section>
 <section><h2>03 · Saved in this browser</h2>
 <label>Search saved orders <input id="filter" type="search"></label><select aria-label="Saved revisions" id="versions" size="4"></select>
 <button id="load">Load</button><button id="copy">Duplicate</button><button id="remove">Delete revision</button>

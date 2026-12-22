@@ -100,5 +100,6 @@ for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};
 el("filter").oninput=action(list);el("versions").onchange=diff;
 window.addEventListener("project-language",()=>{const s=el("status");s.textContent=window.projectText(s.textContent)});
 refresh();action(list)();
+for(const k of ["generate","save","export"])el(k).disabled=false;
 
 })().catch(error=>document.getElementById("status").textContent=error.message);
