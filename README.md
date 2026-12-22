@@ -26,3 +26,5 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 [Open a project](https://abap-documents.github.io/app-document-studio/projects.html). Use synthetic data only. The project keeps the demo invoice's dates, addresses, identifiers and bank details. It uses EUR and 19% VAT. The PDF is a summary. Output is for evaluation only.
 
 Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. Opening another editor does not update the source.
+
+Switch the order project form to German with Deutsch. Template bodies and sample data stay in their source language. Search includes message text and saved line items.

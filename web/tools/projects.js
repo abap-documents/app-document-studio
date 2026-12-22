@@ -1,6 +1,6 @@
 (async()=>{
 const el=id=>document.getElementById(id);
-const status=t=>el("status").textContent=t;
+const status=t=>el("status").textContent=window.projectText(t);
 const action=fn=>async()=>{try{await fn()}catch(e){status(e.message)}};
 const ids=["name","seller","buyer","number","rows","message"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
@@ -17,8 +17,16 @@ function read(){
  return x;
 }
 function gallery(id){
- el("message").replaceChildren(...catalog.filter(t=>(!el("group").value||t.group===el("group").value)&&t.name.toLowerCase().includes(el("search").value.toLowerCase())).map(t=>new Option(t.name,t.id)));
+ el("message").replaceChildren(...catalog.filter(t=>(!el("group").value||t.group===el("group").value)&&[t.name,t.source,t.group].join(" ").toLowerCase().includes(el("search").value.toLowerCase())).map(t=>new Option(t.name,t.id)));
  if(catalog.some(t=>t.id===id))el("message").value=id;
+ el("cards").replaceChildren(...Array.from(el("message").options,option=>{
+   const t=catalog.find(t=>t.id===option.value);
+   const button=document.createElement("button"),title=document.createElement("strong"),body=document.createElement("small");
+   title.textContent=t.name;body.textContent=t.preview.split("\n").slice(1).join("\n");
+   button.dataset.id=t.id;button.append(title,body);
+   button.onclick=()=>{el("message").value=t.id;refresh()};
+   return button;
+ }));
 }
 for(const g of new Set(catalog.map(t=>t.group)))el("group").add(new Option(g,g));
 gallery(new URLSearchParams(location.search).get("template"));
@@ -36,9 +44,10 @@ function link(name,data){
 }
 const frame=document.querySelector("iframe");
 function refresh(){
+ for(const btn of el("cards").children)btn.setAttribute("aria-pressed",String(btn.dataset.id===el("message").value));
  generation++;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];frame.hidden=true;
  el("files").replaceChildren();status("");
- try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=e.message}
+ try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=window.projectText(e.message)}
  diff();
 }
 async function generate(x){
@@ -66,7 +75,7 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
 const saved=()=>JSON.parse(localStorage.getItem(key)||"[]");
 function list(){
  const data=saved();
- el("versions").replaceChildren(...data.flatMap((x,i)=>x.name.toLowerCase().includes(el("filter").value.toLowerCase())?[new Option(x.name+" · "+x.time,i)]:[]));
+ el("versions").replaceChildren(...data.flatMap((x,i)=>Object.values(x).join(" ").toLowerCase().includes(el("filter").value.toLowerCase())?[new Option(x.name+" · "+x.time,i)]:[]));
  el("versions").selectedIndex=0;diff();
 }
 function diff(){
@@ -83,12 +92,13 @@ function load(x){
 el("load").onclick=action(()=>load(saved()[el("versions").value]));
 el("copy").onclick=action(()=>{load(saved()[el("versions").value]);el("name").value+=" copy";refresh()});
 el("save").onclick=action(()=>{read();localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));list();status("Saved locally")});
-el("remove").onclick=action(()=>{const a=saved(),i=el("versions").value;if(i&&confirm("Delete selected revision?")){a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
+el("remove").onclick=action(()=>{const a=saved(),i=el("versions").value;if(i&&confirm(window.projectText("Delete selected revision?"))){a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
 el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f||f.size>30000)throw Error("Choose JSON under 30 KB");load(JSON.parse(await f.text()))});
 for(const k of ids)el(k).oninput=refresh;
 for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};
 el("filter").oninput=action(list);el("versions").onchange=diff;
+window.addEventListener("project-language",()=>{const s=el("status");s.textContent=window.projectText(s.textContent)});
 refresh();action(list)();
 
 })().catch(error=>document.getElementById("status").textContent=error.message);

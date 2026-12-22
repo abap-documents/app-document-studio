@@ -1,0 +1,39 @@
+(()=>{
+ const de={
+ "One order, six files":"Ein Auftrag, sechs Dateien",
+ "Licenses":"Lizenzen",
+ "Use sample data only. Fixed demo addresses, dates and payment details · EUR · 19% VAT. For evaluation only.":"Nur Testdaten verwenden. Adressen, Datum und Bankdaten sind fest vorgegeben · EUR · 19 % MwSt.",
+ "01 · Project":"01 · Projekt",
+ "Folder / project":"Ordner / Projekt",
+ "Order number":"Auftragsnummer",Seller:"Verkäufer",Buyer:"Käufer",
+ "Item name ; quantity ; net unit price":"Artikelname ; Menge ; Nettostückpreis",
+ Generate:"Erstellen","Save revision":"Version speichern","Export JSON":"JSON exportieren","Import JSON":"JSON importieren",
+ "02 · Correspondence":"02 · Korrespondenz","Search templates":"Vorlagen durchsuchen",Category:"Kategorie",All:"Alle",Message:"Nachricht",
+ "Browse previews":"Vorschauen ansehen",
+ "Open in the same tab. Save a revision first to keep edits.":"Öffnet im selben Tab. Vorher speichern, um Änderungen zu behalten.",
+ Label:"Etikett",Chart:"Diagramm",Invoice:"Rechnung",
+ "03 · Saved in this browser":"03 · In diesem Browser gespeichert",
+ "Search saved orders":"Aufträge durchsuchen",Load:"Laden",Duplicate:"Duplizieren","Delete revision":"Version löschen",
+ "Change the project name and save to start a separate history. Select a revision to compare with the current form.":"Für einen eigenen Verlauf den Projektnamen ändern und speichern. Wähle eine Version aus, um sie mit dem Formular zu vergleichen.",
+ "Saved locally":"Lokal gespeichert","Generating…":"Wird erstellt…","Delete selected revision?":"Ausgewählte Version löschen?",
+ "6 files ready · PDF summary, XML, Word, HTML, SVG and ZPL":"6 Dateien bereit · PDF-Zusammenfassung, XML, Word, HTML, SVG und ZPL",
+ "Complete all fields and use a simple order ID.":"Alle Felder ausfüllen und eine einfache Auftragsnummer verwenden.",
+ "Use item;quantity;price with a positive whole quantity and decimal point.":"Artikel;Menge;Preis mit positiver ganzzahliger Menge und Dezimalpunkt eingeben.",
+ "Maximum 30 rows.":"Maximal 30 Positionen.","Invalid order":"Ungültiger Auftrag","Choose JSON under 30 KB":"JSON unter 30 KB auswählen"
+ };
+ const en=Object.fromEntries(Object.entries(de).map(([k,v])=>[v,k]));
+ const lang=document.getElementById("lang");
+ window.projectText=s=>(document.documentElement.lang==="de"?de:en)[s]||s;
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),labels=[];
+ while(walker.nextNode()){
+  const node=walker.currentNode;
+  if(Object.hasOwn(de,node.data.trim()))labels.push([node,node.data]);
+ }
+ lang.onclick=()=>{
+  const german=document.documentElement.lang!=="de";
+  document.documentElement.lang=german?"de":"en";
+  for(const [node,original] of labels)node.data=german?original.replace(original.trim(),de[original.trim()]):original;
+  lang.lang=german?"en":"de";lang.textContent=german?"English":"Deutsch";
+  window.dispatchEvent(new Event("project-language"));
+ };
+})();

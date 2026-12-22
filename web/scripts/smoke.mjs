@@ -34,6 +34,14 @@ try {
   assert.equal(await page.locator("#files a").count(),6);
   await click("Save revision");
   assert.equal(await page.locator("#versions option").count(),1);
+  await click("Deutsch");
+  await visible("Ein Auftrag, sechs Dateien");
+  await page.locator("summary").click();
+  assert.equal(await page.locator("#cards button").count(),30);
+  await page.locator("#cards button").nth(1).click();
+  assert.equal(await page.inputValue("#message"),"order-received");
+  await page.fill("#filter","Pump");
+  assert.equal(await page.locator("#versions option").count(),1);
   await page.goto(url+"sap.html");
   await visible("Document tools");
   assert.deepEqual(failures, []);
