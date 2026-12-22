@@ -1,3 +1,4 @@
+if(new URLSearchParams(location.search).has("template"))location.replace("projects.html"+location.search);
 const el = id => document.getElementById(id);
 function say(message) { el("status").textContent=message }
 function download(name,data) {

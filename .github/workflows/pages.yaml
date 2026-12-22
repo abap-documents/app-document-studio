@@ -10,4 +10,4 @@ permissions:
   id-token: write
 jobs:
   browser:
-    uses: abap-documents/.github/.github/workflows/app-pages.yml@9ad142be677c751191aa5d1e95dd9fe6e8df6adc
+    uses: abap-documents/.github/.github/workflows/app-pages.yml@60b8588e68f99dec72aacdd5f6e42feafb2b7591

@@ -28,6 +28,12 @@ try {
   assert.match(await page.locator("#history").innerText(),/Approved/);
   await page.fill("#de","&NAME&");
   assert.ok(await page.locator("#approve").isDisabled());
+  await page.goto(url+"projects.html?template=quotation-ready");
+  await click("Generate");
+  await visible("6 files");
+  assert.equal(await page.locator("#files a").count(),6);
+  await click("Save revision");
+  assert.equal(await page.locator("#versions option").count(),1);
   await page.goto(url+"sap.html");
   await visible("Document tools");
   assert.deepEqual(failures, []);
