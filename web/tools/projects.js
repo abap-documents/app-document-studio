@@ -1,3 +1,4 @@
+(async()=>{
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=t;
 const action=fn=>async()=>{try{await fn()}catch(e){status(e.message)}};
@@ -56,7 +57,7 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
   const x=read(),m=message(x),v={title:x.number,buyer:x.buyer,number:x.number};
   if(label==="Invoice")v.xml=(await generate(x)).xml.toString("hex").toUpperCase();
   if(label==="Chart")v.rows=x.items.map(([t,q,p])=>t+";"+(q*p).toFixed(2)+";").join("\n");
-  if(label==="Word"){v.note=m.preview;v.rows=x.items.map(([t,q,p],i)=>["P"+(i+1),t,q,(p*q).toFixed(2)].join(";")).join("\n")}
+  if(label==="Word"){v.seller=x.seller;v.note=m.preview;v.rows=x.items.map(([t,q,p],i)=>["P"+(i+1),t,q,(p*q).toFixed(2)].join(";")).join("\n")}
   if(["Text","HTML"].includes(label))Object.assign(v,m);
   sessionStorage.setItem("adoc.transfer.z2ui5_cl_"+app,JSON.stringify({...v,until:Date.now()+60000}));
   location.assign("/app-"+path+"/");
@@ -89,3 +90,5 @@ for(const k of ids)el(k).oninput=refresh;
 for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};
 el("filter").oninput=action(list);el("versions").onchange=diff;
 refresh();action(list)();
+
+})().catch(error=>document.getElementById("status").textContent=error.message);
