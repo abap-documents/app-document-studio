@@ -6,11 +6,23 @@ function download(name,data) {
  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 const key="adoc.studio.v1";
-let state=JSON.parse(localStorage.getItem(key)||'{"versions":[],"stars":[],"recent":[]}');
+let state={versions:[],stars:[],recent:[]}, snapshot;
+try {
+ snapshot=localStorage.getItem(key);
+ if(snapshot) {
+  const saved=JSON.parse(snapshot);
+  if(!Object.keys(state).every(k=>Array.isArray(saved[k])))throw Error();
+  state=saved;
+ }
+} catch {say("Local storage unavailable or invalid. Export each version before leaving.");}
 const ids=["name","start","end","en","de"];
 const current=()=>Object.fromEntries(ids.map(k=>[k,el(k).value]));
 function persist(){
- try {localStorage.setItem(key,JSON.stringify(state))}
+ try {
+  if(localStorage.getItem(key)!==snapshot){say("Another tab changed Studio. Export the current text and reload.");return false}
+  const next=JSON.stringify(state);
+  localStorage.setItem(key,next);snapshot=next;
+ }
  catch {say("Storage unavailable. Export JSON before leaving.");return false}
  return true;
 }
@@ -51,7 +63,8 @@ function check(){
 }
 function historyList(){
  el("history").replaceChildren();
- const today=new Date().toISOString().slice(0,10);
+ const now=new Date();
+ const today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
  state.versions.forEach((v,i)=>{
   const validity=v.start>today?"Future":v.end&&v.end<today?"Expired":"Current dates";
   el("history").add(new Option(v.name+" · v"+(state.versions.length-i)+" · "+v.stage+" · "+validity,i));
@@ -60,7 +73,7 @@ function historyList(){
 }
 for(const [id,stage] of Object.entries({save:"Draft",review:"Review",approve:"Approved"})){
  el(id).onclick=()=>{
-  if(localStorage.getItem(key)&&JSON.stringify(state)!==localStorage.getItem(key))return say("Library changed in another tab. Export and reload.");
+
   state.versions.unshift({...current(),stage});
   if(!persist())state.versions.shift();else say(stage+" saved");
   historyList();
