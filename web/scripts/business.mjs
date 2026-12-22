@@ -12,8 +12,8 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','ac79d40bce1af0c5b0f7dd63fc433e5e429f2629');
-const tpl=source('templates','5cc300abf2dbfed80112ef65b72fd0e90bcd3149');
+const biz=source('abap-business-documents','f688768bd11477ca07a3d82f5c92974bed4bd2dc');
+const tpl=source('templates','e097fcf684f552c8c6f0fd0647fabb2a38579389');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
 fs.cpSync(tpl+'/letters','build/letters',{recursive:true});
@@ -38,8 +38,11 @@ await build({
   }}]
 });
 
-const licenses=[biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];
-for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap-einvoice','abap-html']){
+const profile=source('app-branding-editor','6103fc4946823efd54cb1c9309f36549e8329b6b');
+fs.copyFileSync(profile+'/web/profile.mjs','build/profile.js');
+await build({stdin:{contents:'export {zipSync,strToU8} from "fflate"',resolveDir:process.cwd()},bundle:true,format:'esm',outfile:'build/archive.js'});
+const licenses=[profile+'/LICENSE',biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];
+for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap-einvoice','abap-html','abap-document-checks','abap-branding','abap-templates']){
   const base=biz+'/deps/'+name+'/';
   for(const file of fs.readdirSync(base).filter(f=>f.startsWith('LICENSE')))licenses.push(base+file);
 }

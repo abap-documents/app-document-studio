@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.0
+
+Edit fractional quantities, VAT, units, dates and currency. Compare editor snapshots, apply brand JSON and download a checked project archive.
+
 ## 0.3.0
 
 Save processed editor snapshots alongside orders, open Word and PDF letters and optionally share reviewed revisions in a private installation.

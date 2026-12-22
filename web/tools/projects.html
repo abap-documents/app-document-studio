@@ -5,10 +5,27 @@
 #cards button[aria-pressed=true]{border:2px solid #952d44;background:#fff9fa}
 #cards strong{display:block;color:#852338;font-size:.88rem}#cards small{display:block;font-size:.72rem;max-height:6.4em;overflow:hidden;white-space:pre-wrap}
 #preview{background:#fbf6f1;border-left:3px solid #962d45;padding:1rem}
+#lines{display:grid;gap:.45rem}.line{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:.3rem;align-items:end;border-bottom:1px solid #d5dfe6;padding:.4rem 0}.line input,.line select{width:100%;min-width:0;padding:.4rem}.line label,.grid>*{min-width:0}#editor{margin:1rem 0}#balance{display:block;color:#17544b;font-weight:bold;padding:.7rem}#diff mark{background:#ffedc8}#diff div{padding:.35rem}#files a,#bundle a{display:inline-block;padding:.5rem}iframe{width:100%;height:420px}#outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}#brandBar{border-top:5px solid #164758;padding:.65rem 0}#brandBar img{max-height:52px;max-width:120px}#editor input[type=file]{width:100%}section{min-width:0}input,select{min-width:0}button{overflow-wrap:anywhere} @media(max-width:740px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header><a href="./">Document Studio</a> / Order projects · <a href="business-notices.txt">Licenses</a> <button id="lang" lang="de">Deutsch</button></header>
 <main><h1>One order, six files</h1>
-<p>Use sample data only. Fixed demo addresses, dates and payment details · EUR · 19% VAT. For evaluation only.</p>
+<p>Use sample data only. Bank details, tax IDs and some address fields are fictional. Check totals before use.</p>
+<section id="editor"><div id="brandBar"></div>
+<div class="grid">
+<label>Document<select id="kind"><option value="INVOICE">Invoice</option><option value="ORDER">Order confirmation</option><option value="QUOTE">Quotation</option><option value="DELIVERY">Delivery note</option><option value="CREDIT">Credit note</option><option value="PURCHASE">Purchase order</option><option value="DUNNING">Payment demand</option><option value="RETURN">Return note</option><option value="PROFORMA">Pro forma invoice</option><option value="REMINDER">Payment reminder</option></select></label>
+<label>Currency<select id="currency"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></label>
+<label>Issued<input type="date" id="issued" value="2027-03-01"></label><label>Due<input type="date" id="due" value="2027-03-31"></label>
+<label>Reference<input id="reference" value="PO-42" maxlength="40"></label>
+<label>Buyer street<input id="address" value="Sample Road 2" maxlength="80"></label>
+<label>Payment terms<input id="terms" value="See due date" maxlength="80"></label>
+<label>Discount (−) or freight (+) at first line VAT<input id="adjustment" type="number" step=".01" value="0"></label>
+<label>Design<select id="design"></select></label><label>Load brand JSON<input id="brandFile" type="file" accept=".json"></label>
+</div><a href="/app-branding-editor/" target="_blank" rel="noopener">Brand studio ↗</a>
+<h2>Items</h2><div id="lines"></div><button id="add">Add item</button>
+<label>Import CSV (item;quantity;price;VAT;unit)<input type="file" id="csv" accept=".csv,.txt"></label>
+<output id="balance"></output>
+<button id="undo">Undo</button><button id="redo">Redo</button><button id="draft">Recover draft</button>
+</section>
 <div class="grid"><section><h2>01 · Project</h2>
 <label>Folder / project <input id="name" value="Sales / North" maxlength="80"></label>
 <label>Order number <input id="number" value="SO-4711" maxlength="32"></label>
@@ -24,11 +41,11 @@ Seal;4;6.50</textarea></label>
 <a id="letter" download>Word template</a> · <a id="example" download>Sample PDF</a>
 <p>Open in the same tab. Save a revision first to keep edits.</p><div id="editors"></div>
 </section></div>
-<section><output id="status" role="status">Loading templates…</output><div id="files"></div><iframe hidden sandbox title="Generated order"></iframe></section>
+<section><output id="status" role="status">Loading templates…</output><div id="files"></div><div id="bundle"></div><div id="outputs"><iframe hidden sandbox title="Generated order"></iframe><iframe id="pdfPreview" hidden title="PDF preview"></iframe></div></section>
 <section><h2>03 · Saved in this browser</h2>
 <label>Search saved orders <input id="filter" type="search"></label><select aria-label="Saved revisions" id="versions" size="4"></select>
 <button id="load">Load</button><button id="copy">Duplicate</button><button id="remove">Delete revision</button>
-<p>Change the project name and save to start a separate history. Select a revision to compare with the current form.</p><pre id="diff"></pre></section>
+<p>Change the project name and save to start a separate history. Select a revision to compare with the current form.</p><div id="diff"></div></section>
 <section><h2>04 · Editor snapshots</h2>
 <p>Choose Preview in an editor before returning. Snapshots are saved with the order. The original order remains unchanged.</p>
 <select aria-label="Editor snapshots" id="snapshots"></select>

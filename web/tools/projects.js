@@ -1,11 +1,15 @@
+import {preset,validate,themes,code} from './profile.js';
+import {zipSync,strToU8} from './archive.js';
 (async()=>{
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=window.projectText(t);
 const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
-const ids=["name","seller","buyer","number","rows","message"],key="adoc.orders.1";
+const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
-let snapshots={};
-const get=()=>({...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots});
+let snapshots={},brand=preset("Modern");
+const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
+for(const name of Object.keys(themes))el("design").add(new Option(name,name));
+const get=()=>({...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,schema:2});
 const names={html_editor:"HTML",text_editor:"Text",docx_editor:"Word",chart_editor:"Chart",label_editor:"Label",einv_viewer:"Invoice"};
 const viewSnapshot=()=>{el("detail").textContent=JSON.stringify(snapshots[el("snapshots").value],null,2)||""};
 function display(){
@@ -16,17 +20,46 @@ function display(){
 el("snapshots").onchange=viewSnapshot;
 el("discard").onclick=()=>{delete snapshots[el("snapshots").value];display();diff()};
 el("restore").onclick=()=>el("editors").querySelector('[data-app="'+el("snapshots").value+'"]')?.dispatchEvent(new CustomEvent("restore"));
+function example(x){
+ const str=v=>"'"+String(v).replace(/[\r\n]/g," ").replaceAll("'","''")+"'";
+ const lines=[code(x.brand),"DATA(base) = zabapdoc_cl_adoc_einv_demo=>invoice( ).","DATA(doc) = zabapdoc_cl_adoc_business=>from_invoice( base ).","CLEAR: doc-items, doc-adjustments."];
+ for(const [field,value] of Object.entries({number:x.number,kind:x.kind,currency:x.currency,issued:x.issued.replaceAll("-",""),due:x.due.replaceAll("-",""),reference:x.reference,"seller-name":x.seller,"buyer-name":x.buyer,"buyer-address-line1":x.address,"shipping-date":x.issued.replaceAll("-",""),"payment-terms":x.terms,"payment-remittance":x.number})){
+  lines.push("doc-"+field+" = "+str(value)+".");
+ }
+ x.items.forEach(([name,q,p,t,u],i)=>lines.push("APPEND VALUE #( id = '"+(i+1)+"' seller_item_id = 'P"+(i+1)+"' name = "+str(name)+"\n  quantity = "+str(q)+" unit = "+str(u)+" net_price = "+str(p)+" vat_category = '"+(t?"S":"Z")+"' vat_rate = "+str(t)+" ) TO doc-items."));
+ if(Number(x.adjustment)){
+  const rate=x.items[0][3],pos=Number(x.adjustment)>0;
+  lines.push("APPEND VALUE #( charge = "+(pos?"abap_true":"abap_false")+" amount = "+str(Math.abs(Number(x.adjustment)))+"\n  vat_category = '"+(rate?"S":"Z")+"' vat_rate = "+str(rate)+" reason = '"+(pos?"Freight":"Discount")+"' reason_code = '"+(pos?"FC":"95")+"' ) TO doc-adjustments.");
+ }
+ lines.push("DATA(files) = zabapdoc_cl_adoc_business=>compose( doc = doc base = base brand = brand ).");
+ return lines.join("\n");
+}
+
 function read(){
  const x=get();
+ if(new Blob([JSON.stringify(x)]).size>240000)throw Error("Project too large. Remove a snapshot or logo.");
  if(!ids.every(k=>x[k])||!/^[-A-Za-z0-9._]{1,32}$/.test(x.number))throw Error("Complete all fields and use a simple order ID.");
- x.items=x.rows.split(/\r?\n/).map(line=>{
-   const [label,q,p,extra]=line.split(";").map(t=>t.trim());
-   if(extra!=null||!label||label.length>60||!/^\d{1,4}$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p))throw Error("Use item;quantity;price with a positive whole quantity and decimal point.");
-   return [label,Number(q),Number(p)];
+ if(x.due<x.issued||!/^[-+]?\d{1,7}(\.\d{1,2})?$/.test(x.adjustment))throw Error("Check dates and adjustment");
+ const groups=new Map();
+ x.items=x.rows.split(/\r?\n/).map((line,i)=>{
+   const [label,q,p,vat="19",unit="C62",extra]=line.split(";").map(t=>t.trim());
+   if(extra!=null||!label||label.length>60||!/^\d{1,4}(\.\d{1,3})?$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p)||!/^\d{1,2}(\.\d{1,2})?$/.test(vat)||!["C62","HUR","KGM","MTR","LTR"].includes(unit))throw Error(window.projectText("Check item")+" "+(i+1));
+   const cents=Math.floor((Math.round(Number(q)*1000)*Math.round(Number(p)*100)+500)/1000);
+   groups.set(+vat,(groups.get(+vat)||0)+cents);
+   return [label,+q,+p,+vat,unit];
  });
  if(x.items.length>30)throw Error("Maximum 30 rows.");
+ const rate=x.items[0][3];
+ groups.set(rate,groups.get(rate)+Math.round(Number(x.adjustment)*100));
+ if(groups.get(rate)<0)throw Error("Discount exceeds first tax group");
+ x.net=0;x.gross=0;
+ for(const [v,c] of groups){
+   x.net+=c;
+   x.gross+=c+Number((BigInt(c)*BigInt(Math.round(v*100))+5000n)/10000n);
+ }
  return x;
 }
+
 function gallery(id){
  el("message").replaceChildren(...catalog.filter(t=>(!el("group").value||t.group===el("group").value)&&[t.name,t.source,t.group].join(" ").toLowerCase().includes(el("search").value.toLowerCase())).map(t=>new Option(t.name,t.id)));
  if(catalog.some(t=>t.id===id))el("message").value=id;
@@ -43,8 +76,8 @@ for(const g of new Set(catalog.map(t=>t.group)))el("group").add(new Option(g,g))
 gallery(new URLSearchParams(location.search).get("template"));
 function message(x){
  const t=catalog.find(t=>t.id===x.message);
- const total=x.items.reduce((s,[,q,p])=>s+q*Math.round(100*p),0);
- const v={...t.values,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],QTY:String(x.items[0][1]),AMOUNT:(Math.round(total*119/100)/100).toFixed(2)+" EUR"};
+ const total=x.gross;
+ const v={...t.values,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],QTY:String(x.items[0][1]),AMOUNT:(total/100).toFixed(2)+" "+x.currency};
  const source=t.source.replace("Example AG",()=>x.seller);
  return {source,values:Object.entries(v).map(([k,val])=>k+"="+val).join("\n"),preview:source.replace(/&(\w+)&/g,(s,k)=>v[k]??s)};
 }
@@ -62,7 +95,12 @@ function refresh(){
    el(id).href="letters/"+encodeURIComponent(messageId)+"."+type;
  }
  generation++;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];frame.hidden=true;
- el("files").replaceChildren();status("");
+ el("files").replaceChildren();el("bundle").replaceChildren();el("pdfPreview").hidden=true;status("");
+ el("design").value=brand.name;el("brandBar").style.borderColor=brand.primary;
+ el("brandBar").textContent=brand.header+" · "+brand.name;
+ if(brand.logo){const img=new Image();img.src=brand.logo;el("brandBar").prepend(img)}
+ el("balance").textContent="";
+ try{const x=read();el("balance").textContent=window.projectText("Net")+" "+(x.net/100).toFixed(2)+" · "+window.projectText("VAT")+" "+((x.gross-x.net)/100).toFixed(2)+" · "+window.projectText("Total")+" "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
  try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=window.projectText(e.message)}
  diff();
 }
@@ -73,16 +111,37 @@ el("generate").onclick=action(async()=>{
  refresh();const n=generation,x=read();status("Generating…");
  const files=await generate(x);
  if(n!==generation)return;
- for(const [ext,data] of Object.entries(files))el("files").append(link(x.number+"."+ext,data));
- frame.srcdoc=files.html;frame.hidden=false;status("6 files ready · PDF summary, XML, Word, HTML, SVG and ZPL");
+ if(Math.round(Number(files.due)*100)!==x.gross)throw Error("ABAP and preview totals differ. Check the amounts.");
+ const archive={};
+ for(const [ext,data] of Object.entries(files)){
+   const name=x.number+"."+ext;
+   const a=link(name,data);el("files").append(a);
+   archive[name]=typeof data==="string"?strToU8(data):new Uint8Array(data);
+   if(ext==="pdf"){
+    const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));urls.push(url);
+    el("pdfPreview").src=url;el("pdfPreview").hidden=false;
+   }
+ }
+ if(files.html){frame.srcdoc=files.html;frame.hidden=false}
+ status((files.xml?"6 files":Object.keys(files).length+" files")+" · "+window.projectText("Totals checked"));
+ const project=get();
+ archive["order.json"]=strToU8(JSON.stringify(project,null,2));
+ archive["example.abap"]=strToU8(example(x));
+ archive["checks.json"]=strToU8(JSON.stringify({kind:x.kind,currency:x.currency,positions:x.items.length,net:x.net/100,total:x.gross/100,xmlChecked:!!files.xml},null,2));
+ archive["message.txt"]=strToU8(message(x).preview);
+ const response=await fetch("letters/"+encodeURIComponent(x.message)+".docx");
+ if(!response.ok)throw Error("Template unavailable");
+ archive["letter.docx"]=new Uint8Array(await response.arrayBuffer());
+ if(n===generation)el("bundle").append(link(x.number+"-project.zip",zipSync(archive)));
 });
+
 for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","textblock-editor","text_editor"],["Word","docx-template-editor","docx_editor"],["Label","label-editor","label_editor"],["Chart","chart-editor","chart_editor"],["Invoice","einvoice-viewer","einv_viewer"]]){
  const b=document.createElement("button");b.textContent=label;el("editors").append(b);
  b.dataset.app=app;
  const open=action(async restore=>{
 
   const x=read(),m=message(x),v={title:x.number,buyer:x.buyer,number:x.number};
-  if(label==="Invoice")v.xml=(await generate(x)).xml.toString("hex").toUpperCase();
+  if(label==="Invoice"){if(!["INVOICE","CREDIT"].includes(x.kind))throw Error("Choose Invoice or Credit note for XML");v.xml=(await generate(x)).xml.toString("hex").toUpperCase()}
   if(label==="Chart")v.rows=x.items.map(([t,q,p])=>t+";"+(q*p).toFixed(2)+";").join("\n");
   if(label==="Word"){v.seller=x.seller;v.note=m.preview;v.rows=x.items.map(([t,q,p],i)=>["P"+(i+1),t,q,(p*q).toFixed(2)].join(";")).join("\n")}
   if(["Text","HTML"].includes(label))Object.assign(v,m);
@@ -104,30 +163,111 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
 const saved=()=>JSON.parse(localStorage.getItem(key)||"[]");
 function list(){
  const data=saved();
- el("versions").replaceChildren(...data.flatMap((x,i)=>Object.values(x).join(" ").toLowerCase().includes(el("filter").value.toLowerCase())?[new Option(x.name+" · "+x.time,i)]:[]));
+ el("versions").replaceChildren(...data.flatMap((x,i)=>JSON.stringify(x).toLowerCase().includes(el("filter").value.toLowerCase())?[new Option(x.name+" · "+x.time,i)]:[]));
  el("versions").selectedIndex=0;diff();
 }
-function diff(){
- el("diff").textContent="";
- if(!el("versions").value)return;
- const x=saved()[el("versions").value],y=get();
- if(x)el("diff").textContent=ids.filter(k=>x[k]!==y[k]).map(k=>k+": "+x[k]+" → "+y[k]).join("\n")||"No changes";
+function migrate(x){
+ if(!x||typeof x!=="object"||![1,2].includes(x.schema??1)||!["seller","buyer","name","number","message","rows"].every(k=>typeof x[k]==="string"))throw Error("Invalid order");
+ const y={...initial,...x};
+ if(!ids.every(k=>typeof y[k]==="string"&&y[k].length<5000)||!catalog.some(t=>t.id===y.message))throw Error("Invalid order");
+ if(Object.keys(y.snapshots||{}).some(k=>!Object.hasOwn(names,k))||JSON.stringify(y.snapshots||{}).length>180000)throw Error("Invalid snapshots");
+ return {...y,brand:validate(y.brand||preset("Modern")),snapshots:y.snapshots||{}};
 }
-function load(x){
+function diff(){
+ const root=el("diff");root.replaceChildren();
+ if(!el("versions").value)return;
+ const old=saved()[el("versions").value];if(!old)return;
+ const x=migrate(old),y=get();
+ function change(k,a,b,restore){
+  if(JSON.stringify(a)===JSON.stringify(b))return;
+  const line=document.createElement("div"),mark=document.createElement("mark"),button=document.createElement("button");
+  const short=v=>JSON.stringify(v??"").slice(0,160);
+  mark.textContent=k+" · "+short(a)+" → "+short(b);
+  button.textContent=window.projectText("Restore");
+  button.onclick=()=>{restore();grid();display();refresh();remember()};
+  line.append(mark,button);root.append(line);
+ }
+ for(const k of ids)if(k!=="rows")change(k,x[k],y[k],()=>el(k).value=x[k]);
+ const before=x.rows.split("\n"),after=y.rows.split("\n");
+ for(let i=0;i<Math.max(before.length,after.length);i++)change("#"+(i+1),before[i],after[i],()=>{
+  if(i>=before.length)after.splice(i,1);else after[i]=before[i];
+  el("rows").value=after.filter(Boolean).join("\n");
+ });
+ for(const k of Object.keys(names))change(names[k],x.snapshots[k],y.snapshots[k],()=>{
+  if(x.snapshots[k])snapshots[k]=x.snapshots[k];else delete snapshots[k];
+ });
+ change("Design",x.brand,y.brand,()=>brand=x.brand);
+ if(!root.childNodes.length)root.textContent=window.projectText("No changes");
+}
+function load(input){
+ const x=migrate(input);
  serverRevision=null;
- if(Object.keys(x?.snapshots||{}).some(k=>!Object.hasOwn(names,k))||JSON.stringify(x?.snapshots||{}).length>180000)throw Error("Invalid snapshots");
- if(!ids.every(k=>typeof x?.[k]==="string"&&x[k].length<5000))throw Error("Invalid order");
  el("search").value=el("group").value="";gallery();
  for(const k of ids)el(k).value=x[k];
- snapshots=x.snapshots||{};display();refresh();read();
+ snapshots=x.snapshots;brand=x.brand;grid();display();refresh();read();
 }
+
 el("load").onclick=action(()=>load(saved()[el("versions").value]));
 el("copy").onclick=action(()=>{load(saved()[el("versions").value]);el("name").value+=" copy";refresh()});
 el("save").onclick=action(()=>{read();localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));list();status("Saved locally")});
 el("remove").onclick=action(()=>{const a=saved(),i=el("versions").value;if(i&&confirm(window.projectText("Delete selected revision?"))){a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
-el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f||f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()))});
-for(const k of ids)el(k).oninput=refresh;
+el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f||f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
+for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
+const draftKey="adoc.project.draft.2";
+let past=[],future=[],current="";
+function remember(){
+ const now=JSON.stringify(get());
+ if(now===current)return;
+ if(current)past.push(current);
+ if(past.length>30)past.shift();
+ current=now;future=[];
+ try{sessionStorage.setItem(draftKey,now)}catch{status("Draft storage unavailable")}
+}
+function step(from,to){
+ if(!from.length)return;
+ to.push(current);current=from.pop();
+ const x=JSON.parse(current);
+ try{load(x)}catch(e){status(e.message)}
+ sessionStorage.setItem(draftKey,current);
+}
+function startHistory(){
+ current=JSON.stringify(get());
+ document.addEventListener("input",e=>{if(e.target.type!=="file"&&!["filter","search"].includes(e.target.id))remember()});
+ document.addEventListener("click",e=>{if(["load","copy","discard","add"].includes(e.target.id)||e.target.closest("#cards"))remember()});
+ document.addEventListener("keydown",e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  const k=e.key.toLowerCase();
+  if(k==="s"){e.preventDefault();el("save").click()}
+  if(k==="z"&&!e.target.matches("input,textarea")){e.preventDefault();el(e.shiftKey?"redo":"undo").click()}
+ });
+}
+el("undo").onclick=()=>step(past,future);
+el("redo").onclick=()=>step(future,past);
+el("draft").onclick=action(()=>{const v=sessionStorage.getItem(draftKey);if(!v)throw Error("No draft");load(JSON.parse(v));remember()});
+el("design").onchange=()=>{brand=preset(el("design").value);refresh();remember()};
+el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f||f.size>160000)throw Error("Profile too large");brand=validate(JSON.parse(await f.text()));refresh();remember()});
+el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f||f.size>5000)throw Error("CSV too large");el("rows").value=(await f.text()).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
+el("add").onclick=()=>{if(el("rows").value.split("\n").length<30){el("rows").value+="\nItem;1;0;19;C62";grid();refresh()}};
+function grid(){
+ const values=el("rows").value.split("\n");
+ el("lines").replaceChildren(...values.slice(0,30).map((value,i)=>{
+  const div=document.createElement("div");div.className="line";
+  const v=value.split(";").map(t=>t.trim());v[3]??="19";v[4]??="C62";
+  for(const [j,key] of ["Item","Quantity","Price","VAT %","Unit"].entries()){
+   const label=document.createElement("label"),field=document.createElement(j===4?"select":"input");
+   label.textContent=window.projectText(key);
+   if(j===4)for(const u of ["C62","HUR","KGM","MTR","LTR"])field.add(new Option(u,u));
+   field.value=v[j]??"";field.setAttribute("aria-label",key+" "+(i+1));label.append(field);div.append(label);
+   field.oninput=()=>{v[j]=field.value.replaceAll(";","");values[i]=v.join(";");el("rows").value=values.join("\n");refresh()};
+  }
+  const remove=document.createElement("button");remove.textContent="×";remove.setAttribute("aria-label","Remove "+(i+1));remove.disabled=values.length===1;
+  remove.onclick=()=>{values.splice(i,1);el("rows").value=values.join("\n");grid();refresh();remember()};
+  div.append(remove);return div;
+ }));
+}
+window.addEventListener("project-language",()=>{grid();refresh()});
+
 for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};
 el("filter").oninput=action(list);el("versions").onchange=diff;
 window.addEventListener("project-language",()=>{const s=el("status");s.textContent=window.projectText(s.textContent)});
@@ -174,18 +314,19 @@ if(location.hostname!=="abap-documents.github.io"){
  });
 }
 
-display();refresh();action(list)();
+grid();display();refresh();action(list)();
 try{
  const raw=sessionStorage.getItem("adoc.return");
  if(raw){
   sessionStorage.removeItem("adoc.return");
   const x=JSON.parse(raw),kind=x.app.replace(/^z2ui5_cl_/,"");
   if(Number.isFinite(x.until)&&Date.now()<=x.until&&Object.hasOwn(names,kind)){
-    load(x.project);snapshots[kind]=x.snapshot;display();el("snapshots").value=kind;viewSnapshot();
+    load(x.project);snapshots[kind]=x.snapshot;display();diff();el("snapshots").value=kind;viewSnapshot();
     status("Editor snapshot received. Save a revision to keep it.");
   }
  }
 }catch(error){status(error.message)}
+startHistory();
 for(const k of ["generate","save","export"])el(k).disabled=false;
 
 })().catch(error=>document.getElementById("status").textContent=error.message);

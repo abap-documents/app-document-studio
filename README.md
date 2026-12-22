@@ -38,3 +38,9 @@ Save processed editor snapshots alongside orders, open Word and PDF letters and 
 Use Preview before returning. Snapshots retain the processed fields, not file uploads. Project inputs remain unchanged. Restore can reopen message content, chart values, label elements or Word business fields. Invoice review fields are informational. Use Invoice to regenerate from the order.
 
 See the [team server](team/) for authenticated, multi-user revision storage and independent approval. GitHub Pages does not run this service. A local review label is independent of team approval.
+
+## 0.4.0
+
+Edit fractional quantities, VAT, units, dates and currency. Compare editor snapshots, apply brand JSON and download a checked project archive.
+
+Open [Order projects](https://abap-documents.github.io/app-document-studio/projects.html). Use test data. Invoice and credit generate six formats. Commercial summaries omit invoice XML. Delivery and return produce one price-free PDF. Profile colors apply to SVG and HTML, the logo to HTML and the header and footer to priced PDFs. Use UTF-8 semicolon rows without quotes. Discount and freight apply to the first VAT group. Use the template and JSON inside the ZIP to reproduce a project. Reload order.json for editing. File uploads in individual editors remain separate. Draft recovery is local to the tab. Browser storage is shared with the hosted origin. Editor snapshots are separate from calculated source fields.
