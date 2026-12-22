@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.2
+
+Use the first order position for both the item and quantity in the correspondence editor. Fix the sample quantity leaking into a saved project preview.
+
 ## 0.2.1
 
 Browse message previews, search entire saved orders and switch the project form between German and English.
