@@ -20,7 +20,7 @@ try{
   assert.equal(await p.locator('#files a').count(),count);
   console.log(kind,await p.innerText('#status'));
   if(kind==='INVOICE'){
-   const [file]=await Promise.all([p.waitForEvent('download'),p.click('#bundle a')]);
+   const [file]=await Promise.all([p.waitForEvent('download',d=>d.suggestedFilename().endsWith('.zip')),p.click('#bundle a')]);
    const zip=unzipSync(fs.readFileSync(await file.path()));
    assert.equal(JSON.parse(new TextDecoder().decode(zip['checks.json'])).total,445.54);
    assert.ok(zip['letter.docx']&&zip['order.json']);
