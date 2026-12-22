@@ -40,6 +40,8 @@ try {
   assert.equal(await page.locator("#cards button").count(),30);
   await page.locator("#cards button").nth(1).click();
   assert.equal(await page.inputValue("#message"),"order-received");
+  await page.selectOption("#message","order-confirmed");
+  assert.match(await page.locator("#preview").innerText(),/reserved 2 of Pump/);
   await page.fill("#filter","Pump");
   assert.equal(await page.locator("#versions option").count(),1);
   await page.goto(url+"sap.html");
