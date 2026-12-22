@@ -23,7 +23,7 @@ The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and 
 
 The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
 
-[Open a project](https://abap-documents.github.io/app-document-studio/projects.html). Use synthetic data only. The project keeps the demo invoice's dates, addresses, identifiers and bank details. It uses EUR and 19% VAT. The PDF is a summary. Output is for evaluation only.
+[Open a project](https://abap-documents.github.io/app-document-studio/projects.html). Use synthetic data only. The project starts with synthetic invoice data. EUR and 19% VAT are editable defaults. Bank details, tax IDs and parts of the address remain fictional. The PDF is a summary. Output is for evaluation only.
 
 Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. A returned snapshot stays separate from the source values.
 

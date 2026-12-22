@@ -6,7 +6,7 @@ const status=t=>el("status").textContent=window.projectText(t);
 const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
 const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
-let snapshots={},brand=preset("Modern");
+let leaving=false,snapshots={},brand=preset("Modern");
 const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
 for(const name of Object.keys(themes))el("design").add(new Option(name,name));
 const get=()=>({...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,schema:2});
@@ -119,7 +119,10 @@ el("generate").onclick=action(async()=>{
    archive[name]=typeof data==="string"?strToU8(data):new Uint8Array(data);
    if(ext==="pdf"){
     const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));urls.push(url);
-    el("pdfPreview").src=url;el("pdfPreview").hidden=false;
+    const preview=document.createElement("button");
+    preview.textContent=window.projectText("Preview PDF");
+    preview.onclick=()=>{el("pdfPreview").src=url;el("pdfPreview").hidden=false};
+    el("bundle").append(preview);
    }
  }
  if(files.html){frame.srcdoc=files.html;frame.hidden=false}
@@ -154,9 +157,9 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
    if(label==="Invoice")throw Error("Invoice snapshots contain review fields only. Use Invoice to regenerate XML.");
   }
   const transfer=JSON.stringify({...v,project:get(),until:Date.now()+60000});
-  if(transfer.length>190000)throw Error("Export a copy and remove large snapshots before opening the editor.");
+  if(transfer.length>175000)throw Error("Export a copy and remove large snapshots before opening the editor.");
   sessionStorage.setItem("adoc.transfer.z2ui5_cl_"+app,transfer);
-  location.assign("/app-"+path+"/");
+  leaving=true;location.assign("/app-"+path+"/");
  });
  b.onclick=open;b.addEventListener("restore",open);
 }
@@ -182,7 +185,13 @@ function diff(){
   if(JSON.stringify(a)===JSON.stringify(b))return;
   const line=document.createElement("div"),mark=document.createElement("mark"),button=document.createElement("button");
   const short=v=>JSON.stringify(v??"").slice(0,160);
-  mark.textContent=k+" · "+short(a)+" → "+short(b);
+  let left=short(a),right=short(b);
+  if(left===right){
+   const oldText=JSON.stringify(a),newText=JSON.stringify(b);
+   let pos=0;while(pos<oldText.length&&oldText[pos]===newText[pos])pos++;
+   left="…"+oldText.slice(Math.max(0,pos-20),pos+100);right="…"+newText.slice(Math.max(0,pos-20),pos+100);
+  }
+  mark.textContent=k+" · "+left+" → "+right;
   button.textContent=window.projectText("Restore");
   button.onclick=()=>{restore();grid();display();refresh();remember()};
   line.append(mark,button);root.append(line);
@@ -232,6 +241,11 @@ function step(from,to){
  sessionStorage.setItem(draftKey,current);
 }
 function startHistory(){
+ let checkpoint=JSON.stringify(get());
+ el("save").addEventListener("click",()=>{if(el("status").textContent===window.projectText("Saved locally"))checkpoint=JSON.stringify(get())});
+ window.addEventListener("beforeunload",event=>{
+   if(checkpoint!==JSON.stringify(get())&&!leaving){event.preventDefault();event.returnValue=""}
+ });
  current=JSON.stringify(get());
  document.addEventListener("input",e=>{if(e.target.type!=="file"&&!["filter","search"].includes(e.target.id))remember()});
  document.addEventListener("click",e=>{if(["load","copy","discard","add"].includes(e.target.id)||e.target.closest("#cards"))remember()});
@@ -266,6 +280,7 @@ function grid(){
   div.append(remove);return div;
  }));
 }
+window.addEventListener("pageshow",()=>{leaving=false});
 window.addEventListener("project-language",()=>{grid();refresh()});
 
 for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};

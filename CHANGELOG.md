@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.1
+
+Open PDF previews on request to avoid automatic downloads in browsers without a viewer. Warn about unsaved edits and show differences in long snapshots.
+
 ## 0.4.0
 
 Edit fractional quantities, VAT, units, dates and currency. Compare editor snapshots, apply brand JSON and download a checked project archive.

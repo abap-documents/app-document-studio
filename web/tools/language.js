@@ -1,5 +1,6 @@
 (()=>{
  const de={
+ "Preview PDF":"PDF-Vorschau",
 
   "Document": "Beleg",
   "Issued": "Belegdatum",
