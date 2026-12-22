@@ -1,0 +1,14 @@
+{
+  "abap2UI5": {
+    "url": "https://github.com/abap2UI5/abap2UI5",
+    "commit": "24a7703b76542c03cdf1b88826843f39f2b34adf"
+  },
+  "ui-toolkit": {
+    "url": "https://github.com/abap2UI5-addons/ui-toolkit",
+    "commit": "c5ce28796af47fb71d4bfbec6ece95b40ee49ef9"
+  },
+  "sap": {
+    "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
+    "commit": "cf8ca6123601e503d6aa040e6f4dfe2d374904d6"
+  }
+}

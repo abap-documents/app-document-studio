@@ -1,0 +1,13 @@
+name: pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  browser:
+    uses: abap-documents/.github/.github/workflows/app-pages.yml@9ad142be677c751191aa5d1e95dd9fe6e8df6adc

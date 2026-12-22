@@ -1,0 +1,8 @@
+{
+  "paths": [
+    "src"
+  ],
+  "ui5": "1.71",
+  "distribution": "openui5",
+  "render": true
+}

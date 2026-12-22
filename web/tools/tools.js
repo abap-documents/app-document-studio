@@ -1,0 +1,89 @@
+const el = id => document.getElementById(id);
+function say(message) { el("status").textContent=message }
+function download(name,data) {
+ const a=document.createElement("a");
+ a.download=name; a.href=URL.createObjectURL(new Blob([data]));
+ a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+const key="adoc.studio.v1";
+let state=JSON.parse(localStorage.getItem(key)||'{"versions":[],"stars":[],"recent":[]}');
+const ids=["name","start","end","en","de"];
+const current=()=>Object.fromEntries(ids.map(k=>[k,el(k).value]));
+function persist(){
+ try {localStorage.setItem(key,JSON.stringify(state))}
+ catch {say("Storage unavailable. Export JSON before leaving.");return false}
+ return true;
+}
+const templates=["word/quotation.docx","word/order-confirmation.docx","word/pro-forma.docx","reports/letter.pdf","shipping/sscc-203.zpl"];
+function shelf(){
+ el("shelf").replaceChildren();
+ for(const path of [...templates].sort((a,b)=>Number(state.stars.includes(b))-Number(state.stars.includes(a)))){
+  const a=document.createElement("a"),star=document.createElement("button");
+  a.href="https://github.com/abap-documents/templates/blob/main/"+path;
+  a.textContent=path.split("/")[1];
+  star.textContent=state.stars.includes(path)?"★":"☆";
+  star.setAttribute("aria-label","Toggle favorite "+a.textContent);
+  star.onclick=()=>{state.stars=state.stars.includes(path)?state.stars.filter(x=>x!==path):[...state.stars,path];persist();shelf()};
+  el("shelf").append(star," ",a,"   ");
+ }
+}
+shelf();
+const links=[...document.querySelectorAll("nav a")];
+el("recent").append("Recently opened ");
+for(const i of state.recent){
+ const link=links[i]?.cloneNode(true);
+ if(link){link.className="";link.querySelector("small").remove();el("recent").append(link,"  ")}
+}
+document.querySelectorAll("nav a,#recent a").forEach(a=>a.onclick=()=>{
+ const i=links.findIndex(x=>x.href===a.href);
+ state.recent=[i,...state.recent.filter(x=>x!==i)].slice(0,4);persist();
+});
+function check(){
+ const x=current(),fields=s=>[...new Set(s.toUpperCase().match(/&[A-Z0-9_]+&/g)||[])].sort().join(", ");
+ const match=fields(x.en)===fields(x.de);
+ const valid=x.name.trim()&&x.en.trim()&&x.de.trim()&&(!x.start||!x.end||x.start<=x.end);
+ el("fields").textContent=(match?"":"Placeholder mismatch · ")+"EN "+fields(x.en)+"  /  DE "+fields(x.de);
+ const latest=state.versions.find(v=>v.name===x.name);
+ const same=latest&&ids.every(k=>latest[k]===x[k]);
+ el("save").disabled=!valid;
+ el("review").disabled=!valid||!match||!same||latest.stage!=="Draft";
+ el("approve").disabled=!valid||!match||!same||latest.stage!=="Review";
+}
+function historyList(){
+ el("history").replaceChildren();
+ const today=new Date().toISOString().slice(0,10);
+ state.versions.forEach((v,i)=>{
+  const validity=v.start>today?"Future":v.end&&v.end<today?"Expired":"Current dates";
+  el("history").add(new Option(v.name+" · v"+(state.versions.length-i)+" · "+v.stage+" · "+validity,i));
+ });
+ check();
+}
+for(const [id,stage] of Object.entries({save:"Draft",review:"Review",approve:"Approved"})){
+ el(id).onclick=()=>{
+  if(localStorage.getItem(key)&&JSON.stringify(state)!==localStorage.getItem(key))return say("Library changed in another tab. Export and reload.");
+  state.versions.unshift({...current(),stage});
+  if(!persist())state.versions.shift();else say(stage+" saved");
+  historyList();
+ };
+}
+function load(v){
+ if(!v||!ids.every(k=>typeof v[k]==="string"))return say("Select a valid version.");
+ ids.forEach(k=>el(k).value=v[k]);check();
+}
+el("restore").onclick=()=>load(state.versions[el("history").value]);
+el("append").onclick=()=>{
+ const v=state.versions[el("history").value];
+ if(v)for(const k of ["en","de"])el(k).value+="\n"+v[k];
+ check();
+};
+el("file").onchange=async e=>{
+ const file=e.target.files[0];if(!file||file.size>500000)return say("Choose a file up to 500 KB.");
+ try{const t=await file.text();if(file.name.endsWith(".txt")){el("en").value=t;check()}else load(JSON.parse(t))}
+ catch{say("Invalid file")}
+};
+el("clear").onclick=()=>{if(confirm("Erase saved Studio versions, favorites and recent tools?")){localStorage.removeItem(key);location.reload()}};
+el("json").onclick=()=>download("translation.json",JSON.stringify(current(),null,2));
+el("english").onclick=()=>download("en.txt",el("en").value);
+el("german").onclick=()=>download("de.txt",el("de").value);
+ids.forEach(k=>el(k).oninput=check);
+historyList();
