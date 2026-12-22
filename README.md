@@ -25,8 +25,16 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 
 [Open a project](https://abap-documents.github.io/app-document-studio/projects.html). Use synthetic data only. The project keeps the demo invoice's dates, addresses, identifiers and bank details. It uses EUR and 19% VAT. The PDF is a summary. Output is for evaluation only.
 
-Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. Opening another editor does not update the source.
+Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. A returned snapshot stays separate from the source values.
 
 Switch the order project form to German with Deutsch. Template bodies and sample data stay in their source language. Search includes message text and saved line items.
 
 Order messages refer to the first position for ITEM and QTY. AMOUNT refers to the order total. Dates, locations and tracking codes remain sample values. The gallery thumbnails use the catalog defaults. Select a message to preview project values.
+
+## 0.3.0
+
+Save processed editor snapshots alongside orders, open Word and PDF letters and optionally share reviewed revisions in a private installation.
+
+Use Preview before returning. Snapshots retain the processed fields, not file uploads. Project inputs remain unchanged. Restore can reopen message content, chart values, label elements or Word business fields. Invoice review fields are informational. Use Invoice to regenerate from the order.
+
+See the [team server](team/) for authenticated, multi-user revision storage and independent approval. GitHub Pages does not run this service. A local review label is independent of team approval.
