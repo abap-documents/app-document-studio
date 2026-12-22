@@ -21,11 +21,24 @@ Seal;4;6.50</textarea></label>
 </section><section><h2>02 · Correspondence</h2>
 <label>Search templates <input type="search" id="search"></label><label>Category <select id="group"><option value="">All</option></select></label>
 <label>Message <select id="message"></select></label><details><summary>Browse previews</summary><div id="cards"></div></details><pre id="preview"></pre>
+<a id="letter" download>Word template</a> · <a id="example" download>Sample PDF</a>
 <p>Open in the same tab. Save a revision first to keep edits.</p><div id="editors"></div>
 </section></div>
 <section><output id="status" role="status">Loading templates…</output><div id="files"></div><iframe hidden sandbox title="Generated order"></iframe></section>
 <section><h2>03 · Saved in this browser</h2>
 <label>Search saved orders <input id="filter" type="search"></label><select aria-label="Saved revisions" id="versions" size="4"></select>
 <button id="load">Load</button><button id="copy">Duplicate</button><button id="remove">Delete revision</button>
-<p>Change the project name and save to start a separate history. Select a revision to compare with the current form.</p><pre id="diff"></pre></section></main>
+<p>Change the project name and save to start a separate history. Select a revision to compare with the current form.</p><pre id="diff"></pre></section>
+<section><h2>04 · Editor snapshots</h2>
+<p>Choose Preview in an editor before returning. Snapshots are saved with the order. The original order remains unchanged.</p>
+<select aria-label="Editor snapshots" id="snapshots"></select>
+<button id="restore">Open snapshot</button><button id="discard">Remove snapshot</button>
+<pre id="detail"></pre></section>
+<section id="team" hidden><h2>05 · Private team workspace</h2>
+<p>For a configured, authenticated installation only. Saving shares the order and snapshots with the team.</p>
+<button id="connect">Connect</button><output id="teamStatus"></output>
+<div id="actions" hidden><select id="history" aria-label="Team history"></select>
+<button id="fetch">Load team revision</button><button id="saveTeam">Save team draft</button>
+<button id="submit">Submit for review</button><button id="approve">Approve</button><button id="reject">Reject</button></div></section>
+</main>
 <script src="language.js"></script><script type="module" src="projects.js"></script></html>

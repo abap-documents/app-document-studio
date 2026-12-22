@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.0
+
+Save processed editor snapshots alongside orders, open Word and PDF letters and optionally share reviewed revisions in a private installation.
+
 ## 0.2.2
 
 Use the first order position for both the item and quantity in the correspondence editor. Fix the sample quantity leaking into a saved project preview.

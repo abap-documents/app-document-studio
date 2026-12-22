@@ -12,10 +12,11 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','822fd75a30163aa2b64e53be8d34e352f3d839fa');
-const tpl=source('templates','9446c6682bbd2ca4fcec3bd428a6bcf59f079334');
+const biz=source('abap-business-documents','ac79d40bce1af0c5b0f7dd63fc433e5e429f2629');
+const tpl=source('templates','5cc300abf2dbfed80112ef65b72fd0e90bcd3149');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
+fs.cpSync(tpl+'/letters','build/letters',{recursive:true});
 fs.copyFileSync(tpl+'/messages/catalog.json','build/catalog.json');
 const dir=biz+'/node/output';
 const init = fs.readFileSync(dir+'/init.mjs','utf8');

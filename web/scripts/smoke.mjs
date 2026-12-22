@@ -39,7 +39,7 @@ try {
   assert.equal(await page.locator("#versions option").count(),1);
   await click("Deutsch");
   await visible("Ein Auftrag, sechs Dateien");
-  await page.locator("summary").click();
+  await page.locator("summary").first().click();
   assert.equal(await page.locator("#cards button").count(),30);
   await page.locator("#cards button").nth(1).click();
   assert.equal(await page.inputValue("#message"),"order-received");
@@ -47,6 +47,12 @@ try {
   assert.match(await page.locator("#preview").innerText(),/reserved 2 of Pump/);
   await page.fill("#filter","Pump");
   assert.equal(await page.locator("#versions option").count(),1);
+  assert.ok((await page.request.get(url+"letters/order-confirmed.docx")).ok());
+  await page.evaluate(()=>{
+    const project=JSON.parse(localStorage.getItem("adoc.orders.1"))[0];
+    sessionStorage.setItem("adoc.return",JSON.stringify({app:"z2ui5_cl_text_editor",snapshot:{source:"Revised"},project,until:Date.now()+60000}));
+  });
+  await page.reload();await visible("Revised");
   await page.goto(url+"sap.html");
   await visible("Document tools");
   assert.deepEqual(failures, []);

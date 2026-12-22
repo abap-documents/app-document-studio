@@ -1,5 +1,12 @@
 (()=>{
  const de={
+ "Word template":"Word-Vorlage","Sample PDF":"Beispiel-PDF",
+ "04 · Editor snapshots":"04 · Editorstände","Open snapshot":"Stand öffnen","Remove snapshot":"Stand entfernen",
+ "Choose Preview in an editor before returning. Snapshots are saved with the order. The original order remains unchanged.":"Vor der Rückkehr im Editor die Vorschau ausführen. Editorstände werden mit dem Auftrag gespeichert. Die ursprünglichen Auftragsdaten bleiben erhalten.",
+ "05 · Private team workspace":"05 · Privater Teambereich",
+ "For a configured, authenticated installation only. Saving shares the order and snapshots with the team.":"Nur für eine eigene Installation mit Anmeldung. Speichern teilt den Auftrag und die Editorstände mit dem Team.",
+ "Connect":"Verbinden","Load team revision":"Teamversion laden","Save team draft":"Teamentwurf speichern","Submit for review":"Zur Prüfung senden","Approve":"Freigeben","Reject":"Ablehnen",
+
  "One order, six files":"Ein Auftrag, sechs Dateien",
  "Licenses":"Lizenzen",
  "Use sample data only. Fixed demo addresses, dates and payment details · EUR · 19% VAT. For evaluation only.":"Nur Testdaten verwenden. Adressen, Datum und Bankdaten sind fest vorgegeben · EUR · 19 % MwSt.",
@@ -19,7 +26,7 @@
  "6 files ready · PDF summary, XML, Word, HTML, SVG and ZPL":"6 Dateien bereit · PDF-Zusammenfassung, XML, Word, HTML, SVG und ZPL",
  "Complete all fields and use a simple order ID.":"Alle Felder ausfüllen und eine einfache Auftragsnummer verwenden.",
  "Use item;quantity;price with a positive whole quantity and decimal point.":"Artikel;Menge;Preis mit positiver ganzzahliger Menge und Dezimalpunkt eingeben.",
- "Maximum 30 rows.":"Maximal 30 Positionen.","Invalid order":"Ungültiger Auftrag","Choose JSON under 30 KB":"JSON unter 30 KB auswählen"
+ "Maximum 30 rows.":"Maximal 30 Positionen.","Invalid order":"Ungültiger Auftrag","Choose JSON under 250 KB":"JSON unter 250 KB auswählen"
  };
  const en=Object.fromEntries(Object.entries(de).map(([k,v])=>[v,k]));
  const lang=document.getElementById("lang");
