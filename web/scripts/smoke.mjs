@@ -28,10 +28,13 @@ try {
   assert.match(await page.locator("#history").innerText(),/Approved/);
   await page.fill("#de","&NAME&");
   assert.ok(await page.locator("#approve").isDisabled());
+  await page.setViewportSize({width:420,height:880});
   await page.goto(url+"projects.html?template=quotation-ready");
   await click("Generate");
   await visible("6 files");
   assert.equal(await page.locator("#files a").count(),6);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+  await page.setViewportSize({width:1600,height:1000});
   await click("Save revision");
   assert.equal(await page.locator("#versions option").count(),1);
   await click("Deutsch");
@@ -40,6 +43,8 @@ try {
   assert.equal(await page.locator("#cards button").count(),30);
   await page.locator("#cards button").nth(1).click();
   assert.equal(await page.inputValue("#message"),"order-received");
+  await page.selectOption("#message","order-confirmed");
+  assert.match(await page.locator("#preview").innerText(),/reserved 2 of Pump/);
   await page.fill("#filter","Pump");
   assert.equal(await page.locator("#versions option").count(),1);
   await page.goto(url+"sap.html");

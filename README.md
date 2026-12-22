@@ -28,3 +28,5 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. Opening another editor does not update the source.
 
 Switch the order project form to German with Deutsch. Template bodies and sample data stay in their source language. Search includes message text and saved line items.
+
+Order messages refer to the first position for ITEM and QTY. AMOUNT refers to the order total. Dates, locations and tracking codes remain sample values. The gallery thumbnails use the catalog defaults. Select a message to preview project values.

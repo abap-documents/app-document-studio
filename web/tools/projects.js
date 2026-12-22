@@ -33,7 +33,7 @@ gallery(new URLSearchParams(location.search).get("template"));
 function message(x){
  const t=catalog.find(t=>t.id===x.message);
  const total=x.items.reduce((s,[,q,p])=>s+q*Math.round(100*p),0);
- const v={...t.values,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],AMOUNT:(Math.round(total*119/100)/100).toFixed(2)+" EUR"};
+ const v={...t.values,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],QTY:String(x.items[0][1]),AMOUNT:(Math.round(total*119/100)/100).toFixed(2)+" EUR"};
  const source=t.source.replace("Example AG",()=>x.seller);
  return {source,values:Object.entries(v).map(([k,val])=>k+"="+val).join("\n"),preview:source.replace(/&(\w+)&/g,(s,k)=>v[k]??s)};
 }
@@ -100,5 +100,6 @@ for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};
 el("filter").oninput=action(list);el("versions").onchange=diff;
 window.addEventListener("project-language",()=>{const s=el("status");s.textContent=window.projectText(s.textContent)});
 refresh();action(list)();
+for(const k of ["generate","save","export"])el(k).disabled=false;
 
 })().catch(error=>document.getElementById("status").textContent=error.message);
