@@ -1,0 +1,7 @@
+name: App checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: abap-documents/.github/.github/workflows/app-checks.yml@9ad142be677c751191aa5d1e95dd9fe6e8df6adc

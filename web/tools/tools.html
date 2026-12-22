@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Studio · ABAP Documents</title>
+<link rel="stylesheet" href="tools.css">
+<header><a href="/app-document-studio/">ABAP Documents</a> &nbsp; / &nbsp; <a href="./sap.html">abap2UI5 app</a> &nbsp; / &nbsp; <a href="/docs/">Guides</a></header>
+<main><h1>Document Studio</h1>
+<nav><a class="card" href="/app-pdf-form-editor/">PDF forms<small>Inspect and fill form fields</small></a><a class="card" href="/app-docx-template-editor/">Word templates<small>Check placeholders and generate Word files</small></a><a class="card" href="/app-einvoice-viewer/">E-invoices<small>Read XML and check business rules</small></a><a class="card" href="/app-label-editor/">Labels<small>Design labels and export ZPL</small></a><a class="card" href="/app-chart-editor/">Charts<small>Turn CSV into SVG or PDF</small></a><a class="card" href="/app-textblock-editor/">Text blocks<small>Compose reusable paragraphs</small></a><a class="card" href="/app-html-editor/">HTML mail<small>Preview messages and reports</small></a><a class="card" href="/playground/">Playground<small>Run ABAP examples in the browser</small></a></nav>
+<p id="recent"></p>
+<h2>Template shelf</h2>
+<div id="shelf"></div>
+<h2>Text block library</h2>
+<section>
+<p>Use sample data. Saved versions stay in this browser on the shared Pages origin. Review and approval are local labels. Export JSON for backup or TXT for the text block and HTML editors.</p>
+<div class="grid"><label>Folder / name<br><input id="name" value="Sales/Ready"></label><label>Valid from<br><input type="date" id="start"></label><label>Through<br><input type="date" id="end"></label></div>
+<div class="grid"><label>English<textarea id="en" rows="6"># Order &amp;ORDER&amp;
+Dear &amp;NAME&amp;, your order is ready.</textarea></label><label>Deutsch<textarea id="de" rows="6"># Bestellung &amp;ORDER&amp;
+Hallo &amp;NAME&amp;, deine Bestellung ist fertig.</textarea></label></div>
+<p id="fields"></p>
+<button id="save">Save draft</button> <button id="review">Submit for review</button> <button id="approve">Approve</button> <button id="json">Export JSON</button> <button id="english">English TXT</button> <button id="german">Deutsch TXT</button>
+<label>Import JSON or English TXT <input id="file" type="file" accept=".json,.txt"></label>
+<h2>Versions</h2>
+<select id="history" aria-label="Saved versions"></select> <button id="restore">Restore</button> <button id="append">Append both languages</button> <button id="clear">Clear local data</button>
+</section>
+<p role="status" id="status"></p></main>
+<script type="module" src="tools.js"></script></html>

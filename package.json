@@ -1,0 +1,21 @@
+{
+  "name": "app-document-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Document Studio",
+  "scripts": {
+    "prepare:deps": "node scripts/deps.mjs",
+    "check": "npm run prepare:deps && abaplint abaplint.jsonc && abap2ui5lint",
+    "test:unit": "node scripts/deps.mjs --unit",
+    "test": "npm run check && npm run test:unit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@abap2ui5/linter": "^0.13.2",
+    "@abap2ui5/linter-render": "^0.13.2",
+    "@abaplint/cli": "^2.120.149"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
