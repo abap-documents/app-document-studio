@@ -1,15 +1,16 @@
 import {preset,validate,themes,code} from './profile.js';
-import {zipSync,strToU8} from './archive.js';
+import {form} from './forms.mjs';
+import {zipSync,strToU8,unzipSync,strFromU8} from './archive.js';
 (async()=>{
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=window.projectText(t);
 const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
-const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment"],key="adoc.orders.1";
+const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
-let leaving=false,snapshots={},brand=preset("Modern");
+let trail=[],leaving=false,snapshots={},brand=preset("Modern");
 const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
 for(const name of Object.keys(themes))el("design").add(new Option(name,name));
-const get=()=>({...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,schema:2});
+const get=()=>({...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,trail,schema:2});
 const names={html_editor:"HTML",text_editor:"Text",docx_editor:"Word",chart_editor:"Chart",label_editor:"Label",einv_viewer:"Invoice"};
 const viewSnapshot=()=>{el("detail").textContent=JSON.stringify(snapshots[el("snapshots").value],null,2)||""};
 function display(){
@@ -18,7 +19,7 @@ function display(){
  viewSnapshot();
 }
 el("snapshots").onchange=viewSnapshot;
-el("discard").onclick=()=>{delete snapshots[el("snapshots").value];display();diff()};
+el("discard").onclick=()=>{el("apply").value="none";refresh();delete snapshots[el("snapshots").value];display();diff()};
 el("restore").onclick=()=>el("editors").querySelector('[data-app="'+el("snapshots").value+'"]')?.dispatchEvent(new CustomEvent("restore"));
 function example(x){
  const str=v=>"'"+String(v).replace(/[\r\n]/g," ").replaceAll("'","''")+"'";
@@ -42,8 +43,9 @@ function read(){
  if(x.due<x.issued||!/^[-+]?\d{1,7}(\.\d{1,2})?$/.test(x.adjustment))throw Error("Check dates and adjustment");
  const groups=new Map();
  x.items=x.rows.split(/\r?\n/).map((line,i)=>{
-   const [label,q,p,vat="19",unit="C62",extra]=line.split(";").map(t=>t.trim());
-   if(extra!=null||!label||label.length>60||!/^\d{1,4}(\.\d{1,3})?$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p)||!/^\d{1,2}(\.\d{1,2})?$/.test(vat)||!["C62","HUR","KGM","MTR","LTR"].includes(unit))throw Error(window.projectText("Check item")+" "+(i+1));
+   let [label,q,p,vat="19",unit="C62",discount="0",extra]=line.split(";").map(t=>t.trim());
+   if(!/^\d{1,6}(\.\d{1,2})?$/.test(discount)||+discount>+p||extra!=null||!label||label.length>60||!/^\d{1,4}(\.\d{1,3})?$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p)||!/^\d{1,2}(\.\d{1,2})?$/.test(vat)||!["C62","HUR","KGM","MTR","LTR"].includes(unit))throw Error(window.projectText("Check item")+" "+(i+1));
+   p=((Math.round(+p*100)-Math.round(+discount*100))/100).toFixed(2);
    const cents=Math.floor((Math.round(Number(q)*1000)*Math.round(Number(p)*100)+500)/1000);
    groups.set(+vat,(groups.get(+vat)||0)+cents);
    return [label,+q,+p,+vat,unit];
@@ -57,6 +59,7 @@ function read(){
    x.net+=c;
    x.gross+=c+Number((BigInt(c)*BigInt(Math.round(v*100))+5000n)/10000n);
  }
+ x.detail=x.detailNote==='—'?(x.kind==='DUNNING'?'1':x.kind==='REMINDER'?x.reference:x.terms):x.detailNote;
  return x;
 }
 
@@ -77,9 +80,13 @@ gallery(new URLSearchParams(location.search).get("template"));
 function message(x){
  const t=catalog.find(t=>t.id===x.message);
  const total=x.gross;
- const v={...t.values,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],QTY:String(x.items[0][1]),AMOUNT:(total/100).toFixed(2)+" "+x.currency};
+ const v={...t.values,DATE:x.due,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],QTY:String(x.items[0][1]),AMOUNT:(total/100).toFixed(2)+" "+x.currency};
  const source=t.source.replace("Example AG",()=>x.seller);
- return {source,values:Object.entries(v).map(([k,val])=>k+"="+val).join("\n"),preview:source.replace(/&(\w+)&/g,(s,k)=>v[k]??s)};
+ if(x.kind==='PROFORMA'&&x.message==='order-received'){
+  const preview=['# Pro forma invoice',x.buyer,x.number,'For information only',v.AMOUNT,x.seller].join('\n');
+  return {source:preview,preview,fields:v,values:''};
+ }
+ return {source,fields:v,values:Object.entries(v).map(([k,val])=>k+"="+val).join("\n"),preview:source.replace(/&(\w+)&/g,(s,k)=>v[k]??s)};
 }
 let urls=[],generation=0;
 function link(name,data){
@@ -87,7 +94,92 @@ function link(name,data){
  a.download=name;a.textContent=name;a.href=URL.createObjectURL(new Blob([data]));urls.push(a.href);return a;
 }
 const frame=document.querySelector("iframe");
+let expectedFiles;
+const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
+el('checkCopies').onchange=action(async()=>{
+ const baseline=expectedFiles;
+ if(!baseline)throw Error('Generate a project first');
+ const files=Array.from(el('checkCopies').files);
+ if(files.length>30||files.reduce((sum,f)=>sum+f.size,0)>25000000)throw Error('Maximum 30 files / 25 MB');
+ const de=document.documentElement.lang==='de',rows=[];
+ for(const file of files){
+  const valid=await digest(await file.arrayBuffer())===baseline[file.name];
+  rows.push(file.name+' · '+(valid?'OK':de?'Geändert oder unbekannt':'Changed or unknown'));
+ }
+ if(expectedFiles!==baseline)return;
+ el('report').textContent=rows.join('\n');
+ el('reportFiles').replaceChildren(link('comparison.json',JSON.stringify(rows,null,2)));
+});
+el('printCheck').onclick=()=>window.print();
+
+const paths={QUOTE:['ORDER'],ORDER:['DELIVERY','INVOICE','PROFORMA'],PURCHASE:['DELIVERY','INVOICE'],DELIVERY:['INVOICE','RETURN'],INVOICE:['CREDIT','REMINDER'],REMINDER:['DUNNING'],PROFORMA:['INVOICE']};
+const covers={QUOTE:'quotation-ready',ORDER:'order-confirmed',DELIVERY:'packing-slip',RETURN:'return-authorized',PURCHASE:'purchase-order',CREDIT:'credit-memo',INVOICE:'invoice-cover',REMINDER:'payment-reminder',DUNNING:'payment-reminder'};
+const coverKind=id=>Object.keys(covers).find(k=>covers[k]===id);
+const selectCover=()=>{
+ el('search').value=el('group').value='';
+ gallery(covers[el('kind').value]||'order-received');
+};
+el('kind').onchange=()=>{selectCover();refresh();remember()};
+function pathView(){
+ const kind=el('kind').value;
+ const prior=el('nextKind').value,options=paths[kind]||[];
+ el('nextKind').replaceChildren(...options.map(k=>new Option(el('kind').querySelector('[value="'+k+'"]').textContent,k)));
+ if(options.includes(prior))el('nextKind').value=prior;
+ el('follow').disabled=!options.length;
+ el('chain').textContent=[...trail.map(t=>t.number),el('number').value].join(' → ');
+ const expected=coverKind(el('message').value);
+ const mismatch=expected&&expected!==kind&&covers[kind]!==el('message').value;
+ el('warning').textContent=mismatch?window.projectText('Check message for this document type'):'';
+}
+el('follow').onclick=action(()=>{
+ const x=read(),kind=el('nextKind').value,number=el('nextNumber').value.trim();
+ if(trail.length>=30)throw Error('Start a new project after 30 links');
+ if(!paths[x.kind]?.includes(kind)||!/^[-A-Za-z0-9._]{1,32}$/.test(number)||number===x.number||trail.some(t=>t.number===number))throw Error('Use a new document ID');
+ const [a,b]=el('portion').value.split('/').map(Number);
+ if(kind==='DELIVERY'&&(!Number.isInteger(a)||!Number.isInteger(b)||a<1||a>b||b>1000))throw Error('Check delivery fraction');
+ let rows=x.rows;
+ if(kind==='DELIVERY'&&a<b){
+  if(Number(x.adjustment))throw Error('Allocate header adjustment before splitting');
+  rows=x.rows.split('\n').map(line=>{
+   const fields=line.split(';'),n=Math.round(Number(fields[1])*1000)*a/b;
+   if(!Number.isInteger(n)||n<=0)throw Error('Quantity needs more than three decimals');
+   fields[1]=String(n/1000);return fields.join(';');
+  }).join('\n');
+ }
+ localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));
+ trail.push({kind:x.kind,number:x.number,rows:x.rows});
+ el('reference').value=x.number;el('number').value=number;el('kind').value=kind;el('rows').value=rows;
+ el('nextNumber').value='';el('portion').value='1/1';el('apply').value='none';snapshots={};
+ selectCover();grid();display();list();refresh();remember();
+});
+const escapeXml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function fillDoc(bytes,x,values){
+ const parts=unzipSync(bytes);
+ for(const k of Object.keys(parts))if(/^word\/(document|footer\d+|header\d+)\.xml$/.test(k)){
+  const xml=strFromU8(parts[k]).replace(/Example AG|\{(\w+)\}/g,(token,key)=>{
+    if(key&&!Object.hasOwn(values,key))throw Error('Missing field '+key);
+    return escapeXml(key?values[key]:x.seller);
+  });
+  parts[k]=strToU8(xml);
+ }
+ return zipSync(parts);
+}
+function editorText(x){
+ if(x.apply==='none')return '';
+ const snapshot=x.snapshots[x.apply];
+ if(!snapshot)throw Error('Select an available revision');
+ const raw=snapshot.source??snapshot.note??snapshot.rows??JSON.stringify(snapshot.elements||snapshot,null,2);
+ const fields=Object.fromEntries(String(snapshot.values||'').split('\n').map(s=>[s.split('=')[0],s.slice(s.indexOf('=')+1)]));
+ return String(raw).replace(/&(\w+)&/g,(s,key)=>Object.hasOwn(fields,key)?fields[key]:s);
+}
+el('apply').onchange=()=>{refresh();remember()};
+el('printForm').onclick=action(()=>{
+ const x=read();frame.hidden=false;frame.srcdoc=form(x,document.documentElement.lang==='de'?'de':'en');
+});
+
 function refresh(){
+ expectedFiles=null;el('checkCopies').value='';el('report').textContent='';el('reportFiles').replaceChildren();
+ pathView();
  for(const btn of el("cards").children)btn.setAttribute("aria-pressed",String(btn.dataset.id===el("message").value));
  const messageId=el("message").value;
  for(const [id,type] of [["letter","docx"],["example","pdf"]]){
@@ -109,7 +201,9 @@ async function generate(x){
 }
 el("generate").onclick=action(async()=>{
  refresh();const n=generation,x=read();status("Generating…");
+ const appendix=editorText(x);
  const files=await generate(x);
+ if(appendix&&files.html)files.html+='<pre style="white-space:pre-wrap">'+escapeXml(appendix)+'</pre>';
  if(n!==generation)return;
  if(Math.round(Number(files.due)*100)!==x.gross)throw Error("ABAP and preview totals differ. Check the amounts.");
  const archive={};
@@ -127,6 +221,7 @@ el("generate").onclick=action(async()=>{
  }
  if(files.html){frame.srcdoc=files.html;frame.hidden=false}
  status((files.xml?"6 files":Object.keys(files).length+" files")+" · "+window.projectText("Totals checked"));
+ if(n!==generation)return;
  const project=get();
  archive["order.json"]=strToU8(JSON.stringify(project,null,2));
  archive["example.abap"]=strToU8(example(x));
@@ -134,7 +229,16 @@ el("generate").onclick=action(async()=>{
  archive["message.txt"]=strToU8(message(x).preview);
  const response=await fetch("letters/"+encodeURIComponent(x.message)+".docx");
  if(!response.ok)throw Error("Template unavailable");
- archive["letter.docx"]=new Uint8Array(await response.arrayBuffer());
+ if(x.kind==='PROFORMA'&&x.message==='order-received')archive['letter.docx']=archive[x.number+'.docx'];
+ else archive["letter.docx"]=fillDoc(new Uint8Array(await response.arrayBuffer()),x,message(x).fields);
+ for(const lang of ['en','de'])archive['form-'+lang+'.html']=strToU8(form(x,lang));
+ if(appendix)archive['appendix.txt']=strToU8(appendix);
+ const manifest={number:x.number,revision:serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
+ for(const [path,data] of Object.entries(archive)){
+   manifest.files[path]=await digest(data);
+ }
+ archive['manifest.json']=strToU8(JSON.stringify(manifest,null,2));
+ if(n===generation)expectedFiles=manifest.files;
  if(n===generation)el("bundle").append(link(x.number+"-project.zip",zipSync(archive)));
 });
 
@@ -172,6 +276,7 @@ function list(){
 function migrate(x){
  if(!x||typeof x!=="object"||![1,2].includes(x.schema??1)||!["seller","buyer","name","number","message","rows"].every(k=>typeof x[k]==="string"))throw Error("Invalid order");
  const y={...initial,...x};
+ if(y.trail&&(!Array.isArray(y.trail)||y.trail.length>30||y.trail.some(t=>!t||typeof t.number!=='string')))throw Error('Invalid document flow');
  if(!ids.every(k=>typeof y[k]==="string"&&y[k].length<5000)||!catalog.some(t=>t.id===y.message))throw Error("Invalid order");
  if(Object.keys(y.snapshots||{}).some(k=>!Object.hasOwn(names,k))||JSON.stringify(y.snapshots||{}).length>180000)throw Error("Invalid snapshots");
  return {...y,brand:validate(y.brand||preset("Modern")),snapshots:y.snapshots||{}};
@@ -213,7 +318,7 @@ function load(input){
  serverRevision=null;
  el("search").value=el("group").value="";gallery();
  for(const k of ids)el(k).value=x[k];
- snapshots=x.snapshots;brand=x.brand;grid();display();refresh();read();
+ trail=x.trail||[];snapshots=x.snapshots;brand=x.brand;grid();display();refresh();read();
 }
 
 el("load").onclick=action(()=>load(saved()[el("versions").value]));
@@ -267,8 +372,8 @@ function grid(){
  const values=el("rows").value.split("\n");
  el("lines").replaceChildren(...values.slice(0,30).map((value,i)=>{
   const div=document.createElement("div");div.className="line";
-  const v=value.split(";").map(t=>t.trim());v[3]??="19";v[4]??="C62";
-  for(const [j,key] of ["Item","Quantity","Price","VAT %","Unit"].entries()){
+  const v=value.split(";").map(t=>t.trim());v[3]??="19";v[4]??="C62";v[5]??="0";
+  for(const [j,key] of ["Item","Quantity","Price","VAT %","Unit","Discount / unit"].entries()){
    const label=document.createElement("label"),field=document.createElement(j===4?"select":"input");
    label.textContent=window.projectText(key);
    if(j===4)for(const u of ["C62","HUR","KGM","MTR","LTR"])field.add(new Option(u,u));
@@ -323,12 +428,15 @@ if(location.hostname!=="abap-documents.github.io"){
    if(action!=="save"&&serverRevision?.raw!==JSON.stringify(project))throw Error("Load the exact stored revision first.");
    const rev=serverRevision?.name===name?serverRevision.rev:0;
    const row=await request({action,rev,name,project});
-   serverRevision={...row,raw:JSON.stringify(project)};
+   serverRevision={...row,raw:JSON.stringify(project)};refresh();
    await update();
    el("teamStatus").textContent=name+" #"+row.rev+" · "+row.status;
  });
 }
 
+if(location.search.includes('template=')){
+ const k=coverKind(el('message').value);if(k)el('kind').value=k;
+}else selectCover();
 grid();display();refresh();action(list)();
 try{
  const raw=sessionStorage.getItem("adoc.return");
@@ -336,7 +444,7 @@ try{
   sessionStorage.removeItem("adoc.return");
   const x=JSON.parse(raw),kind=x.app.replace(/^z2ui5_cl_/,"");
   if(Number.isFinite(x.until)&&Date.now()<=x.until&&Object.hasOwn(names,kind)){
-    load(x.project);snapshots[kind]=x.snapshot;display();diff();el("snapshots").value=kind;viewSnapshot();
+    load(x.project);snapshots[kind]=x.snapshot;refresh();display();diff();el("snapshots").value=kind;viewSnapshot();
     status("Editor snapshot received. Save a revision to keep it.");
   }
  }
