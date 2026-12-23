@@ -1,5 +1,9 @@
 # Changes
 
+## 0.7.0
+
+Carry agreed unit prices and separate order references. Reconcile partial invoices and restore binary packages. Add editable and selectable layout exports.
+
 ## 0.6.1
 
 Receive the native rendered file directly from the six linked editors, verify the expected file type and include its bytes under originals. Save the ZIP before leaving the project page.

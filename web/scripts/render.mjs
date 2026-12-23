@@ -15,7 +15,16 @@ export async function make(x){
  d.payment.get().remittance.set(x.number);
  for(const [field,value] of [['issue_date',x.issued],['due_date',x.due]])if(value)d[field].set(value.replaceAll('-',''));
  if(x.issued)d.delivery.get().date.set(x.issued.replaceAll('-',''));
- if(x.reference)d.order_ref.set(x.reference);
+ d.order_ref.set(x.buyerOrder??x.reference??'');
+ d.sales_order_ref.set(x.salesOrder||'');
+ d.despatch_advice_ref.set(x.shipment||'');
+ d.t_preceding.clear();
+ d.totals.get().rounding.set((x.rounding||0)/100);
+ if(x.previousInvoice){
+  const prev=d.t_preceding.getRowType().clone();
+  prev.get().number.set(x.previousInvoice);
+  d.t_preceding.append(prev);
+ }
  if(x.address)d.buyer.get().address.get().line1.set(x.address);
  if(x.terms)d.payment.get().terms.set(x.terms);
  d.totals.get().paid.set((x.received||0)/100);
@@ -36,6 +45,7 @@ export async function make(x){
    d.t_allowance_charge.append(adjustment);
  }
  const doc=await api.from_invoice({invoice:inv});
+ doc.get().reference.set(x.reference||"");
  doc.get().kind.set(x.kind||'INVOICE');
  const args={doc,base:inv};
  if(x.brand){

@@ -58,3 +58,9 @@ Enter quantity breaks such as `0=0,10=5,25=8`. The largest qualifying threshold 
 Receipts and applied credits reduce the payable balance and are passed together as already settled in the demo CII invoice. Confirm the correct accounting treatment before use. A credit balance blocks issuance. A settled balance blocks a reminder or demand.
 
 The ZIP includes matching image-based PDF, DOCX and HTML proofs plus the original semantic documents. Design proofs are for visual review. Use the original text-based files for search and accessibility. Select exported files from any editor to preserve the source bytes under originals. Files are never executed by the importer, and remain outside team approval and local history. Only open trusted originals. The project keeps editable snapshots separately.
+
+## Projects in 0.7
+
+Export your existing projects before upgrading. Choose an order, set a fraction and create a delivery. The default split freezes discounted unit prices. Choose volume pricing before splitting to recalculate each shipment. To reconcile a series, invoice each delivery before creating the remaining delivery. Keep item order, currency and tax rates fixed. Allocate header adjustments before splitting. A final small rounding correction affects the payable amount. Verify tax treatment independently.
+
+Use Save revision for local files and Open project ZIP for portability. The ZIP restores one project, its flow data, snapshots and original attachments. Earlier local revisions and team permissions are separate. Store only trusted samples. Hashes detect inconsistent files but do not authenticate the author. Delete local browser data after testing. The native folder contains a selectable, editable summary using standard Western fonts. Use the proof folder or proof files to review fixed appearance. Keep the primary invoice and XML as the business records.

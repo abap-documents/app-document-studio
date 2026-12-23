@@ -30,8 +30,8 @@ try{
  await p.fill('#paid','215');await p.click('#generate');assert.equal(await p.locator('#bundle a').count(),0);
  await p.fill('#paid','0');await p.fill('#credits','0');await p.selectOption('#kind','ORDER');
  await p.fill('#nextNumber','D-1');await p.fill('#portion','2/5');await p.click('#follow');
- assert.match(await p.inputValue('#rows'),/Motor;4;/);
- await p.fill('#nextNumber','D-2');await p.click('#rest');assert.match(await p.inputValue('#rows'),/Motor;6;/);
+ await p.waitForFunction(()=>document.querySelector('#rows').value.startsWith('Motor;4;18.05;'));
+ await p.fill('#nextNumber','D-2');await p.click('#rest');await p.waitForFunction(()=>document.querySelector('#rows').value.startsWith('Motor;6;18.05;'));
  await p.fill('#rows','Motor;7;20');await p.click('#generate');assert.match(await p.innerText('#status'),/delivery quantity/);
  console.log('Settlement, native files, design proof and residual quantities OK');
 }catch(e){console.error(await p.innerText('#status'));throw e}finally{await b.close();server.close()}
