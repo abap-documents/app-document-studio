@@ -10,6 +10,7 @@
 <header><a href="./">Document Studio</a> / Order projects · <a href="business-notices.txt">Licenses</a> <button id="lang" lang="en">German</button></header>
 <main><h1>One order, six files</h1>
 <p>Use sample data only. Bank details, tax IDs and some address fields are fictional. Check totals before use.</p>
+<nav><a href="flow.html">Document flow</a> · <a href="/app-document-archive/">Archive</a> · <a href="/app-output-manager/">Output queue</a> · <a href="/app-document-compare/">Compare</a></nav>
 <section id="editor"><div id="brandBar"></div>
 <div class="grid">
 <label>Document<select id="kind"><option value="INVOICE">Invoice</option><option value="ORDER">Order confirmation</option><option value="QUOTE">Quotation</option><option value="DELIVERY">Delivery note</option><option value="CREDIT">Credit note</option><option value="PURCHASE">Purchase order</option><option value="DUNNING">Payment demand</option><option value="RETURN">Return note</option><option value="PROFORMA">Pro forma invoice</option><option value="REMINDER">Payment reminder</option></select></label>
@@ -19,7 +20,7 @@
 <label>Buyer street<input id="address" value="Sample Road 2" maxlength="80"></label>
 <label>Payment terms<input id="terms" value="See due date" maxlength="80"></label>
 <label>Discount (−) or freight (+) at first line VAT<input id="adjustment" type="number" step=".01" value="0"></label>
-<label>Design<select id="design"></select></label><label>Load brand JSON<input id="brandFile" type="file" accept=".json"></label>
+<label>Company profile<select id="company"></select></label><button id="storeBrand">Save company profile</button><label>Design<select id="design"></select></label><label>Load brand JSON<input id="brandFile" type="file" accept=".json"></label>
 </div><a href="/app-branding-editor/" target="_blank" rel="noopener">Brand studio ↗</a>
 <details><summary>Pricing and settlement</summary>
 <label>Volume tiers (quantity=discount %, separated by commas)<input id="tiers" value="0=0" maxlength="160"></label>
@@ -40,7 +41,8 @@
 Seal;4;6.50</textarea></label>
 <details open><summary>Document flow</summary>
 <label>Split pricing<select id="pricing"><option value="locked">Keep agreed unit price</option><option value="volume">Recalculate volume tiers</option></select></label>
-<div id="nodes" aria-label="Document history"></div><output id="chain"></output>
+<div id="nodes" aria-label="Document history"></div><output id="chain"></output><output id="unbilled"></output>
+<button id="ledger">Save and review flow</button><small>Import the current order, deliveries and invoices once. Existing streams keep their posted events.</small>
 <label>Next document<select id="nextKind"></select></label>
 <label>New ID<input id="nextNumber" maxlength="32"></label>
 <label>Delivery fraction<input id="portion" value="1/1"></label>
@@ -59,9 +61,9 @@ Seal;4;6.50</textarea></label>
 <label>Search templates <input type="search" id="search"></label><label>Category <select id="group"><option value="">All</option></select></label>
 <label>Message <select id="message"></select></label><details><summary>Browse previews</summary><div id="cards"></div></details><pre id="preview"></pre>
 <a id="letter" download>Word template</a> · <a id="example" download>Sample PDF</a>
-<p>Open in the same tab. Save a revision first to keep edits.</p><div id="editors"></div>
+<p>Open in the same tab. Save a revision first to keep edits.</p><div id="editors"></div><button id="designPDF">Design PDF, Word and HTML</button>
 </section></div>
-<section><output id="status" role="status">Loading templates…</output><div id="files"></div><div id="bundle"></div><details><summary>Compare exported copies</summary><label>Choose extracted files<input id="checkCopies" type="file" multiple></label><pre id="report" aria-live="polite"></pre><div id="reportFiles"></div><button id="printCheck">Print report</button></details>
+<section><output id="status" role="status">Loading templates…</output><div id="files"></div><div id="bundle"></div><button id="archiveZip">Archive generated ZIP</button><details><summary>Compare exported copies</summary><label>Choose extracted files<input id="checkCopies" type="file" multiple></label><pre id="report" aria-live="polite"></pre><div id="reportFiles"></div><button id="printCheck">Print report</button></details>
 <style>@media print{body *{visibility:hidden}#report{visibility:visible;position:absolute;inset:1cm}}</style><div id="outputs"><iframe hidden sandbox title="Generated order"></iframe><iframe id="pdfPreview" hidden title="PDF preview"></iframe></div></section>
 <section><h2>03 · Saved in this browser</h2>
 <label>Search saved orders <input id="filter" type="search"></label><select aria-label="Saved revisions" id="versions" size="4"></select>

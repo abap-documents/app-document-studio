@@ -27,7 +27,7 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 
 Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. A returned snapshot stays separate from the source values.
 
-Switch the order project form to German with Deutsch. Template bodies and sample data stay in their source language. Search includes message text and saved line items.
+Switch the order project form to German with the German button. Template bodies and sample data stay in their source language. Search includes message text and saved line items.
 
 Order messages refer to the first position for ITEM and QTY. AMOUNT refers to the order total. Dates, locations and tracking codes remain sample values. The gallery thumbnails use the catalog defaults. Select a message to preview project values.
 
@@ -64,3 +64,11 @@ The ZIP includes matching image-based PDF, DOCX and HTML proofs plus the origina
 Export your existing projects before upgrading. Choose an order, set a fraction and create a delivery. The default split freezes discounted unit prices. Choose volume pricing before splitting to recalculate each shipment. To reconcile a series, invoice each delivery before creating the remaining delivery. Keep item order, currency and tax rates fixed. Allocate header adjustments before splitting. A final small rounding correction affects the payable amount. Verify tax treatment independently.
 
 Use Save revision for local files and Open project ZIP for portability. The ZIP restores one project, its flow data, snapshots and original attachments. Earlier local revisions and team permissions are separate. Store only trusted samples. Hashes detect inconsistent files but do not authenticate the author. Delete local browser data after testing. The native folder contains a selectable, editable summary using standard Western fonts. Use the proof folder or proof files to review fixed appearance. Keep the primary invoice and XML as the business records.
+
+## Studio 0.8
+
+Choose an order and save its deliveries. Save and review flow imports the current chain once into a separate local ledger. Use distinct item names, positive values and locked prices. Check open deliveries there, then record partial or collective invoices, credits and payments. Reopening the same order retains its recorded stream. Subsequent project changes are not synchronized. Ledger entries are simulations and do not generate tax documents.
+
+Use Design PDF, Word and HTML for the dynamic designer. Return the PDF to add a project attachment. Archive generated ZIP stores the exact package as a new browser revision. Approve it in Archive, queue a simulated output and confirm the receipt in Output Manager. Use fictional data only. Browser storage is shared across this origin. There are no authenticated roles or real deliveries.
+
+Older project JSON files migrate on import. Check totals, reattach original files and export a fresh ZIP before discarding the old project. Keep the four two-decimal currencies in the project editor. Native summaries use embedded fallback fonts when needed. A rendering failure in the optional native summary leaves a warning file in the ZIP.

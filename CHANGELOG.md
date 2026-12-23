@@ -1,5 +1,9 @@
 # Changes
 
+## 0.8.0
+
+Add saved project shortcuts, company profiles, a branching allocation ledger, international summaries, designer return and archive handoff.
+
 ## 0.7.0
 
 Carry agreed unit prices and separate order references. Reconcile partial invoices and restore binary packages. Add editable and selectable layout exports.
