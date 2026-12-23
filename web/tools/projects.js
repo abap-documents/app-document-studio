@@ -286,7 +286,7 @@ el("generate").onclick=action(async()=>{
 
  const {proof}=await import('./proof.js');
  Object.assign(archive,await proof(x,document.documentElement.lang));
- const manifest={number:x.number,revision:serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
+ const manifest={number:x.number,revision:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
  for(const [path,data] of Object.entries(archive)){
    manifest.files[path]=await digest(data);
  }
@@ -313,6 +313,7 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
    if(label==="Label"&&Array.isArray(prior.elements))v.layout={items:prior.elements,w:prior.width,h:prior.height,dpi:prior.dpm};
    if(label==="Invoice")throw Error("Invoice snapshots contain review fields only. Use Invoice to regenerate XML.");
   }
+  if(el('originals').files.length&&!confirm('Selected originals are only kept on this page. Leave without them?'))return;
   const transfer=JSON.stringify({...v,project:get(),until:Date.now()+60000});
   if(transfer.length>175000)throw Error("Export a copy and remove large snapshots before opening the editor.");
   sessionStorage.setItem("adoc.transfer.z2ui5_cl_"+app,transfer);
@@ -493,12 +494,27 @@ if(location.search.includes('template=')){
 grid();display();refresh();action(list)();
 try{
  const raw=sessionStorage.getItem("adoc.return");
+ const native=sessionStorage.getItem("adoc.native");
+ sessionStorage.removeItem("adoc.native");
  if(raw){
   sessionStorage.removeItem("adoc.return");
   const x=JSON.parse(raw),kind=x.app.replace(/^z2ui5_cl_/,"");
   if(Number.isFinite(x.until)&&Date.now()<=x.until&&Object.hasOwn(names,kind)){
     load(x.project);snapshots[kind]=x.snapshot;refresh();display();diff();el("snapshots").value=kind;viewSnapshot();
     status("Editor snapshot received. Save a revision to keep it.");
+    if(native){
+     const f=JSON.parse(native);
+     const allowed={docx_editor:'document.docx',einv_viewer:'invoice.xml',chart_editor:'chart.svg',label_editor:'label.zpl',html_editor:'message.html',text_editor:'text.html'};
+     if(f.app!==x.app||allowed[kind]!==f.name||!Number.isFinite(f.until)||f.until<Date.now()||typeof f.body!=='string'||!f.body.length||f.body.length>3000000)throw Error('Invalid editor output');
+     const hex=kind==='docx_editor'||kind==='einv_viewer';
+     if(hex&&(f.body.length%2||/[^0-9a-f]/i.test(f.body)))throw Error('Invalid binary output');
+     const bytes=hex?Uint8Array.from(f.body.match(/../g),b=>parseInt(b,16)):strToU8(f.body);
+     const dt=new DataTransfer();
+     dt.items.add(new File([bytes],f.name,{type:'application/octet-stream'}));
+     el('originals').files=dt.files;
+     refresh();
+     status('Generate to include '+f.name+' in originals. Download before leaving this page.');
+    }
   }
  }
 }catch(error){status(error.message)}

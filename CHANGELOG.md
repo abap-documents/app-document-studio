@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.1
+
+Receive the native rendered file directly from the six linked editors, verify the expected file type and include its bytes under originals. Save the ZIP before leaving the project page.
+
 ## 0.6.0
 
 Keep native editor exports in the project ZIP, reconcile volume discounts and receipts, create residual deliveries, and export a consistent branded proof across formats.
