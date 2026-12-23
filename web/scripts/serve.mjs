@@ -12,6 +12,7 @@ import {fileURLToPath} from "node:url";
 const BUILD = fileURLToPath(new URL("../build/", import.meta.url));
 const BASE = "/app-document-studio/";
 const TYPES = {
+  ".mjs": "text/javascript; charset=utf-8",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
