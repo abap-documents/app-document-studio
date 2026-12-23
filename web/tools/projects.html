@@ -5,7 +5,7 @@
 #cards button[aria-pressed=true]{border:2px solid #952d44;background:#fff9fa}
 #cards strong{display:block;color:#852338;font-size:.88rem}#cards small{display:block;font-size:.72rem;max-height:6.4em;overflow:hidden;white-space:pre-wrap}
 #preview{background:#fbf6f1;border-left:3px solid #962d45;padding:1rem}
-#lines{display:grid;gap:.45rem}.line{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:.3rem;align-items:end;border-bottom:1px solid #d5dfe6;padding:.4rem 0}.line input,.line select{width:100%;min-width:0;padding:.4rem}.line label,.grid>*{min-width:0}#editor{margin:1rem 0}#balance{display:block;color:#17544b;font-weight:bold;padding:.7rem}#diff mark{background:#ffedc8}#diff div{padding:.35rem}#files a,#bundle a{display:inline-block;padding:.5rem}iframe{width:100%;height:420px}#outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}#brandBar{border-top:5px solid #164758;padding:.65rem 0}#brandBar img{max-height:52px;max-width:120px}#editor input[type=file]{width:100%}section{min-width:0}input,select{min-width:0}button{overflow-wrap:anywhere} @media(max-width:740px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#lines{display:grid;gap:.45rem}.line{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr auto;gap:.3rem;align-items:end;border-bottom:1px solid #d5dfe6;padding:.4rem 0}.line input,.line select{width:100%;min-width:0;padding:.4rem}.line label,.grid>*{min-width:0}#editor{margin:1rem 0}#balance{display:block;color:#17544b;font-weight:bold;padding:.7rem}#diff mark{background:#ffedc8}#diff div{padding:.35rem}#files a,#bundle a{display:inline-block;padding:.5rem}iframe{width:100%;height:420px}#outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}#brandBar{border-top:5px solid #164758;padding:.65rem 0}#brandBar img{max-height:52px;max-width:120px}#editor input[type=file]{width:100%}section{min-width:0}input,select{min-width:0}button{overflow-wrap:anywhere} @media(max-width:740px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header><a href="./">Document Studio</a> / Order projects · <a href="business-notices.txt">Licenses</a> <button id="lang" lang="de">Deutsch</button></header>
 <main><h1>One order, six files</h1>
@@ -33,6 +33,15 @@
 <label>Buyer <input id="buyer" value="North GmbH" maxlength="60"></label>
 <label>Item name ; quantity ; net unit price<textarea id="rows" rows="5">Pump;2;125.00
 Seal;4;6.50</textarea></label>
+<details open><summary>Document flow</summary>
+<output id="chain"></output>
+<label>Next document<select id="nextKind"></select></label>
+<label>New ID<input id="nextNumber" maxlength="32"></label>
+<label>Delivery fraction<input id="portion" value="1/1"></label>
+<button id="follow">Save and continue</button>
+<label>Form note<input id="detailNote" value="—" maxlength="100"></label>
+<label>Include editor content as appendix<select id="apply"><option value="none">None</option><option value="html_editor">HTML</option><option value="text_editor">Text</option><option value="docx_editor">Word</option><option value="label_editor">Label</option><option value="chart_editor">Chart</option><option value="einv_viewer">Invoice review</option></select></label>
+<p id="warning" role="alert"></p><button id="printForm">Preview print form</button></details>
 <button id="generate" disabled>Generate</button><button id="save" disabled>Save revision</button><button id="export" disabled>Export JSON</button>
 <label>Import JSON <input type="file" accept=".json" id="import"></label>
 </section><section><h2>02 · Correspondence</h2>
@@ -41,7 +50,8 @@ Seal;4;6.50</textarea></label>
 <a id="letter" download>Word template</a> · <a id="example" download>Sample PDF</a>
 <p>Open in the same tab. Save a revision first to keep edits.</p><div id="editors"></div>
 </section></div>
-<section><output id="status" role="status">Loading templates…</output><div id="files"></div><div id="bundle"></div><div id="outputs"><iframe hidden sandbox title="Generated order"></iframe><iframe id="pdfPreview" hidden title="PDF preview"></iframe></div></section>
+<section><output id="status" role="status">Loading templates…</output><div id="files"></div><div id="bundle"></div><details><summary>Compare exported copies</summary><label>Choose extracted files<input id="checkCopies" type="file" multiple></label><pre id="report" aria-live="polite"></pre><div id="reportFiles"></div><button id="printCheck">Print report</button></details>
+<style>@media print{body *{visibility:hidden}#report{visibility:visible;position:absolute;inset:1cm}}</style><div id="outputs"><iframe hidden sandbox title="Generated order"></iframe><iframe id="pdfPreview" hidden title="PDF preview"></iframe></div></section>
 <section><h2>03 · Saved in this browser</h2>
 <label>Search saved orders <input id="filter" type="search"></label><select aria-label="Saved revisions" id="versions" size="4"></select>
 <button id="load">Load</button><button id="copy">Duplicate</button><button id="remove">Delete revision</button>

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.0
+
+Link orders, split quantities, apply unit discounts, fill Word letters and include a selected editor appendix. Export German and English print forms with a versioned checksum manifest.
+
 ## 0.4.1
 
 Open PDF previews on request to avoid automatic downloads in browsers without a viewer. Warn about unsaved edits and show differences in long snapshots.

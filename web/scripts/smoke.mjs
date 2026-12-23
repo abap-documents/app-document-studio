@@ -30,6 +30,9 @@ try {
   assert.ok(await page.locator("#approve").isDisabled());
   await page.setViewportSize({width:420,height:880});
   await page.goto(url+"projects.html?template=quotation-ready");
+  await page.waitForSelector("#lines input");
+  assert.equal(await page.inputValue("#kind"),"QUOTE");
+  await page.selectOption("#kind","INVOICE");
   await click("Generate");
   await visible("6 files");
   assert.equal(await page.locator("#files a").count(),6);
@@ -39,7 +42,7 @@ try {
   assert.equal(await page.locator("#versions option").count(),1);
   await click("Deutsch");
   await visible("Ein Auftrag, sechs Dateien");
-  await page.locator("summary").first().click();
+  await page.locator("details:has(#cards) summary").click();
   assert.equal(await page.locator("#cards button").count(),30);
   await page.locator("#cards button").nth(1).click();
   assert.equal(await page.inputValue("#message"),"order-received");

@@ -1,5 +1,5 @@
 (()=>{
- const de={
+ const de={"Compare exported copies":"Exportierte Kopien vergleichen","Choose extracted files":"Entpackte Dateien auswählen","Print report":"Bericht drucken","Document flow": "Belegkette", "Next document": "Folgebeleg", "New ID": "Neue Nummer", "Delivery fraction": "Lieferanteil", "Save and continue": "Speichern und fortsetzen", "Form note": "Formularhinweis", "Include editor content as appendix": "Editorinhalt als Anhang übernehmen", "None": "Keiner", "Invoice review": "Rechnungsprüfung", "Preview print form": "Druckformular anzeigen", "Discount / unit": "Rabatt je Einheit", "Check message for this document type": "Anschreiben für diese Belegart prüfen",
  "Preview PDF":"PDF-Vorschau",
 
   "Document": "Beleg",
