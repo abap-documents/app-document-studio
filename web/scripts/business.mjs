@@ -12,13 +12,16 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','0a1064d437c2edd00fe48b71890da745a35d6812');
+const biz=source('abap-business-documents','439d5f12dace025e6cb13b611b52b5b7a6d5f622');
 const tpl=source('templates','914d10a079f8779a86f24622fb53513c8df1a46e');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
 fs.copyFileSync(tpl+'/forms.mjs','build/forms.mjs');
 fs.cpSync(tpl+'/letters','build/letters',{recursive:true});
 fs.copyFileSync(tpl+'/messages/catalog.json','build/catalog.json');
+const forms=fs.readFileSync('build/forms.mjs','utf8');
+if(!forms.includes('money(x.gross)'))throw Error('Check form payment field');
+fs.writeFileSync('build/forms.mjs',forms.replace('money(x.gross)','money(x.dueCents??x.gross)'));
 const dir=biz+'/node/output';
 const init = fs.readFileSync(dir+'/init.mjs','utf8');
 const start = init.indexOf('await import("./open-abap-core/_ddic.mjs")');

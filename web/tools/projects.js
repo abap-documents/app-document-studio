@@ -5,7 +5,7 @@ import {zipSync,strToU8,unzipSync,strFromU8} from './archive.js';
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=window.projectText(t);
 const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
-const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote"],key="adoc.orders.1";
+const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote","tiers","paid","credits"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
 let trail=[],leaving=false,snapshots={},brand=preset("Modern");
 const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
@@ -32,6 +32,7 @@ function example(x){
   const rate=x.items[0][3],pos=Number(x.adjustment)>0;
   lines.push("APPEND VALUE #( charge = "+(pos?"abap_true":"abap_false")+" amount = "+str(Math.abs(Number(x.adjustment)))+"\n  vat_category = '"+(rate?"S":"Z")+"' vat_rate = "+str(rate)+" reason = '"+(pos?"Freight":"Discount")+"' reason_code = '"+(pos?"FC":"95")+"' ) TO doc-adjustments.");
  }
+ if(x.received)lines.push("base-totals-paid = "+str((x.received/100).toFixed(2))+".");
  lines.push("DATA(files) = zabapdoc_cl_adoc_business=>compose( doc = doc base = base brand = brand ).");
  return lines.join("\n");
 }
@@ -41,11 +42,17 @@ function read(){
  if(new Blob([JSON.stringify(x)]).size>240000)throw Error("Project too large. Remove a snapshot or logo.");
  if(!ids.every(k=>x[k])||!/^[-A-Za-z0-9._]{1,32}$/.test(x.number))throw Error("Complete all fields and use a simple order ID.");
  if(x.due<x.issued||!/^[-+]?\d{1,7}(\.\d{1,2})?$/.test(x.adjustment))throw Error("Check dates and adjustment");
+ const tiers=x.tiers.split(',').map(s=>{
+  if(!/^\s*\d{1,5}(\.\d{1,3})?=\d{1,3}(\.\d{1,2})?\s*$/.test(s))throw Error('Check volume tiers');
+  return s.split('=').map(Number);
+ }).sort((a,b)=>a[0]-b[0]);
+ if(tiers.some(([q,v],i)=>v>100||(i&&tiers[i-1][0]===q)))throw Error('Check volume tiers');
  const groups=new Map();
  x.items=x.rows.split(/\r?\n/).map((line,i)=>{
    let [label,q,p,vat="19",unit="C62",discount="0",extra]=line.split(";").map(t=>t.trim());
    if(!/^\d{1,6}(\.\d{1,2})?$/.test(discount)||+discount>+p||extra!=null||!label||label.length>60||!/^\d{1,4}(\.\d{1,3})?$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p)||!/^\d{1,2}(\.\d{1,2})?$/.test(vat)||!["C62","HUR","KGM","MTR","LTR"].includes(unit))throw Error(window.projectText("Check item")+" "+(i+1));
-   p=((Math.round(+p*100)-Math.round(+discount*100))/100).toFixed(2);
+   const rebate=tiers.filter(([min])=>+q>=min).at(-1)?.[1]||0;
+   p=(Math.floor(((Math.round(+p*100)-Math.round(+discount*100))*(10000-Math.round(rebate*100))+5000)/10000)/100).toFixed(2);
    const cents=Math.floor((Math.round(Number(q)*1000)*Math.round(Number(p)*100)+500)/1000);
    groups.set(+vat,(groups.get(+vat)||0)+cents);
    return [label,+q,+p,+vat,unit];
@@ -59,6 +66,11 @@ function read(){
    x.net+=c;
    x.gross+=c+Number((BigInt(c)*BigInt(Math.round(v*100))+5000n)/10000n);
  }
+ if(![x.paid,x.credits].every(v=>/^\d{1,12}(\.\d{1,2})?$/.test(v)))throw Error('Check receipts');
+ x.received=Math.round(100*x.paid)+Math.round(100*x.credits);
+ if(x.received&&!['INVOICE','REMINDER','DUNNING'].includes(x.kind))throw Error('Payments require an invoice or reminder');
+ x.dueCents=x.gross-x.received;
+ remainder();
  x.detail=x.detailNote==='—'?(x.kind==='DUNNING'?'1':x.kind==='REMINDER'?x.reference:x.terms):x.detailNote;
  return x;
 }
@@ -79,7 +91,7 @@ for(const g of new Set(catalog.map(t=>t.group)))el("group").add(new Option(g,g))
 gallery(new URLSearchParams(location.search).get("template"));
 function message(x){
  const t=catalog.find(t=>t.id===x.message);
- const total=x.gross;
+ const total=Math.max(0,x.dueCents);
  const v={...t.values,DATE:x.due,NAME:x.buyer,REF:x.number,ITEM:x.items[0][0],QTY:String(x.items[0][1]),AMOUNT:(total/100).toFixed(2)+" "+x.currency};
  const source=t.source.replace("Example AG",()=>x.seller);
  if(x.kind==='PROFORMA'&&x.message==='order-received'){
@@ -112,6 +124,29 @@ el('checkCopies').onchange=action(async()=>{
 });
 el('printCheck').onclick=()=>window.print();
 
+function remainder(){
+ if(el('kind').value!=='DELIVERY')return '';
+ const prev=trail.at(-1);
+ if(!prev||!['ORDER','PURCHASE','DELIVERY'].includes(prev.kind))return '';
+ const source=(prev.available||prev.rows).split('\n'),sent=el('rows').value.split('\n');
+ if(source.length!==sent.length)throw Error('Delivery rows must match the order');
+ return source.map((row,i)=>{
+  const a=row.split(';'),b=sent[i].split(';');
+  const left=Math.round(a[1]*1000)-Math.round(b[1]*1000);
+  if(a[0]!==b[0]||(a[4]||'C62')!==(b[4]||'C62')||!Number.isFinite(left)||left<0)throw Error('Check item, unit and delivery quantity');
+  a[1]=String(left/1000);return left?a.join(';'):'';
+ }).filter(Boolean).join('\n');
+}
+el('rest').onclick=action(()=>{
+ const x=read(),available=remainder(),number=el('nextNumber').value.trim();
+ if(!available||!/^[-A-Za-z0-9._]{1,32}$/.test(number)||number===x.number||trail.some(t=>t.number===number)||trail.length>=30)throw Error('Use a new delivery ID');
+ localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));
+ trail.push({kind:x.kind,number:x.number,rows:x.rows,available});
+ el('rows').value=available;el('number').value=number;el('nextNumber').value='';
+ el('apply').value='none';snapshots={};el('originals').value='';
+ grid();display();list();refresh();remember();
+});
+el('originals').onchange=refresh;
 const paths={QUOTE:['ORDER'],ORDER:['DELIVERY','INVOICE','PROFORMA'],PURCHASE:['DELIVERY','INVOICE'],DELIVERY:['INVOICE','RETURN'],INVOICE:['CREDIT','REMINDER'],REMINDER:['DUNNING'],PROFORMA:['INVOICE']};
 const covers={QUOTE:'quotation-ready',ORDER:'order-confirmed',DELIVERY:'packing-slip',RETURN:'return-authorized',PURCHASE:'purchase-order',CREDIT:'credit-memo',INVOICE:'invoice-cover',REMINDER:'payment-reminder',DUNNING:'payment-reminder'};
 const coverKind=id=>Object.keys(covers).find(k=>covers[k]===id);
@@ -149,6 +184,7 @@ el('follow').onclick=action(()=>{
  localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));
  trail.push({kind:x.kind,number:x.number,rows:x.rows});
  el('reference').value=x.number;el('number').value=number;el('kind').value=kind;el('rows').value=rows;
+ el('originals').value='';if(!['REMINDER','DUNNING'].includes(kind))el('paid').value=el('credits').value='0';
  el('nextNumber').value='';el('portion').value='1/1';el('apply').value='none';snapshots={};
  selectCover();grid();display();list();refresh();remember();
 });
@@ -181,6 +217,13 @@ function refresh(){
  expectedFiles=null;el('checkCopies').value='';el('report').textContent='';el('reportFiles').replaceChildren();
  pathView();
  for(const btn of el("cards").children)btn.setAttribute("aria-pressed",String(btn.dataset.id===el("message").value));
+ el('outstanding').textContent='';el('rest').hidden=true;el('remainder').textContent='';
+ try{
+  const x=read(),left=remainder();
+  el('rest').hidden=!left;
+  if(left)el('remainder').textContent=window.projectText('Remaining')+' '+left.split('\n').map(s=>s.split(';').slice(0,2).join(' × ')).join(', ');
+  el('outstanding').textContent=window.projectText(x.dueCents<0?'Credit balance':'Outstanding')+' '+(Math.abs(x.dueCents)/100).toFixed(2)+' '+x.currency;
+ }catch{}
  const messageId=el("message").value;
  for(const [id,type] of [["letter","docx"],["example","pdf"]]){
    el(id).hidden=!messageId;
@@ -201,11 +244,14 @@ async function generate(x){
 }
 el("generate").onclick=action(async()=>{
  refresh();const n=generation,x=read();status("Generating…");
+ if(x.dueCents<0||(!x.dueCents&&['REMINDER','DUNNING'].includes(x.kind)))throw Error('Review credit or settled balance before issue');
+ const originals=Array.from(el('originals').files);
+ if(originals.length>12||originals.reduce((sum,f)=>sum+f.size,0)>25000000)throw Error('Maximum 12 files / 25 MB');
  const appendix=editorText(x);
  const files=await generate(x);
  if(appendix&&files.html)files.html+='<pre style="white-space:pre-wrap">'+escapeXml(appendix)+'</pre>';
  if(n!==generation)return;
- if(Math.round(Number(files.due)*100)!==x.gross)throw Error("ABAP and preview totals differ. Check the amounts.");
+ if(Math.round(Number(files.due)*100)!==x.dueCents)throw Error("ABAP and preview totals differ. Check the amounts.");
  const archive={};
  for(const [ext,data] of Object.entries(files)){
    const name=x.number+"."+ext;
@@ -225,7 +271,7 @@ el("generate").onclick=action(async()=>{
  const project=get();
  archive["order.json"]=strToU8(JSON.stringify(project,null,2));
  archive["example.abap"]=strToU8(example(x));
- archive["checks.json"]=strToU8(JSON.stringify({kind:x.kind,currency:x.currency,positions:x.items.length,net:x.net/100,total:x.gross/100,xmlChecked:!!files.xml},null,2));
+ archive["checks.json"]=strToU8(JSON.stringify({kind:x.kind,currency:x.currency,positions:x.items.length,net:x.net/100,total:x.gross/100,paid:x.paid,credits:x.credits,outstanding:x.dueCents/100,xmlChecked:!!files.xml},null,2));
  archive["message.txt"]=strToU8(message(x).preview);
  const response=await fetch("letters/"+encodeURIComponent(x.message)+".docx");
  if(!response.ok)throw Error("Template unavailable");
@@ -233,7 +279,14 @@ el("generate").onclick=action(async()=>{
  else archive["letter.docx"]=fillDoc(new Uint8Array(await response.arrayBuffer()),x,message(x).fields);
  for(const lang of ['en','de'])archive['form-'+lang+'.html']=strToU8(form(x,lang));
  if(appendix)archive['appendix.txt']=strToU8(appendix);
- const manifest={number:x.number,revision:serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
+ for(const [i,f] of originals.entries()){
+   if(!/\.(docx|html?|xml|svg|txt|zpl|pdf|json|png|csv|md|abap)$/i.test(f.name))throw Error('Unsupported original');
+   archive['originals/'+(i+1)+'-'+f.name.replace(/[^A-Za-z0-9._-]/g,'_')]=new Uint8Array(await f.arrayBuffer());
+ }
+
+ const {proof}=await import('./proof.js');
+ Object.assign(archive,await proof(x,document.documentElement.lang));
+ const manifest={number:x.number,revision:serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
  for(const [path,data] of Object.entries(archive)){
    manifest.files[path]=await digest(data);
  }
@@ -314,7 +367,7 @@ function diff(){
  if(!root.childNodes.length)root.textContent=window.projectText("No changes");
 }
 function load(input){
- const x=migrate(input);
+ const x=migrate(input);el("originals").value="";
  serverRevision=null;
  el("search").value=el("group").value="";gallery();
  for(const k of ids)el(k).value=x[k];

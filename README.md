@@ -50,3 +50,11 @@ Open [Order projects](https://abap-documents.github.io/app-document-studio/proje
 Open projects.html?template=quotation-ready. Add a unit discount in the sixth column, then generate a ZIP. The first tax group receives the header adjustment. Net unit prices after discount flow into the ABAP sample. For a successor, enter a fresh identifier and select Save and continue. The predecessor stays in local history. A delivery fraction such as 1/2 scales quantities. Allocate header adjustments before splitting. Verify dates, terms, outstanding amounts and references manually. No stock or open-item ledger is maintained.
 
 Use the appendix selector to include an editor snapshot as escaped text in HTML and as a separate file. Word correspondence uses the bundled template. The additional print forms support German and English. Choose extracted copies for a byte comparison with the current generation. Use Print report to save as PDF. The manifest identifies a matching private team revision when available. It is unsigned and intended for local comparison. This demo retains sample master data and bank details. Use synthetic data only.
+
+## 0.6 · Output and balances
+
+Enter quantity breaks such as `0=0,10=5,25=8`. The largest qualifying threshold applies a percentage to the price after the unit discount, rounded to cents. Tiers are re-evaluated for each delivery. Use fixed prices if the original order price must stay in force. A remaining delivery consumes the quantities still available in this branch of the project. Separate branches do not share a posting ledger. Review header charges before splitting.
+
+Receipts and applied credits reduce the payable balance and are passed together as already settled in the demo CII invoice. Confirm the correct accounting treatment before use. A credit balance blocks issuance. A settled balance blocks a reminder or demand.
+
+The ZIP includes matching image-based PDF, DOCX and HTML proofs plus the original semantic documents. Design proofs are for visual review. Use the original text-based files for search and accessibility. Select exported files from any editor to preserve the source bytes under originals. Files are never executed by the importer, and remain outside team approval and local history. Only open trusted originals. The project keeps editable snapshots separately.

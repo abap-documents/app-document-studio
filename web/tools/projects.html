@@ -21,6 +21,11 @@
 <label>Discount (−) or freight (+) at first line VAT<input id="adjustment" type="number" step=".01" value="0"></label>
 <label>Design<select id="design"></select></label><label>Load brand JSON<input id="brandFile" type="file" accept=".json"></label>
 </div><a href="/app-branding-editor/" target="_blank" rel="noopener">Brand studio ↗</a>
+<details><summary>Pricing and settlement</summary>
+<label>Volume tiers (quantity=discount %, separated by commas)<input id="tiers" value="0=0" maxlength="160"></label>
+<label>Received payments<input id="paid" type="number" step=".01" min="0" value="0"></label>
+<label>Applied credits<input id="credits" type="number" step=".01" min="0" value="0"></label>
+<output id="outstanding" aria-live="polite"></output></details>
 <h2>Items</h2><div id="lines"></div><button id="add">Add item</button>
 <label>Import CSV (item;quantity;price;VAT;unit)<input type="file" id="csv" accept=".csv,.txt"></label>
 <output id="balance"></output>
@@ -39,8 +44,10 @@ Seal;4;6.50</textarea></label>
 <label>New ID<input id="nextNumber" maxlength="32"></label>
 <label>Delivery fraction<input id="portion" value="1/1"></label>
 <button id="follow">Save and continue</button>
+<button id="rest" hidden>Create remaining delivery</button><output id="remainder"></output>
 <label>Form note<input id="detailNote" value="—" maxlength="100"></label>
 <label>Include editor content as appendix<select id="apply"><option value="none">None</option><option value="html_editor">HTML</option><option value="text_editor">Text</option><option value="docx_editor">Word</option><option value="label_editor">Label</option><option value="chart_editor">Chart</option><option value="einv_viewer">Invoice review</option></select></label>
+<label>Original editor exports (kept in this ZIP only)<input id="originals" type="file" multiple accept=".docx,.html,.htm,.xml,.svg,.txt,.zpl,.pdf,.json,.png,.csv,.md,.abap"></label>
 <p id="warning" role="alert"></p><button id="printForm">Preview print form</button></details>
 <button id="generate" disabled>Generate</button><button id="save" disabled>Save revision</button><button id="export" disabled>Export JSON</button>
 <label>Import JSON <input type="file" accept=".json" id="import"></label>

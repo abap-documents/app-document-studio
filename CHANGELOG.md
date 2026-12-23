@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.0
+
+Keep native editor exports in the project ZIP, reconcile volume discounts and receipts, create residual deliveries, and export a consistent branded proof across formats.
+
 ## 0.5.0
 
 Link orders, split quantities, apply unit discounts, fill Word letters and include a selected editor appendix. Export German and English print forms with a versioned checksum manifest.

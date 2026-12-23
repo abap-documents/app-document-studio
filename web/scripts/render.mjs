@@ -18,6 +18,7 @@ export async function make(x){
  if(x.reference)d.order_ref.set(x.reference);
  if(x.address)d.buyer.get().address.get().line1.set(x.address);
  if(x.terms)d.payment.get().terms.set(x.terms);
+ d.totals.get().paid.set((x.received||0)/100);
  d.currency.set(x.currency||'EUR');
  const row=d.t_line.array()[0].clone();d.t_line.clear();
  x.items.forEach(([name,quantity,price,vat=19,unit='C62'],i)=>{
