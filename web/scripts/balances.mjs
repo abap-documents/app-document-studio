@@ -1,0 +1,37 @@
+import {chromium} from 'playwright';
+import {serve} from './serve.mjs';
+import {unzipSync,strFromU8} from 'fflate';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const server=await serve(0);
+const b=await chromium.launch();
+const p=await b.newPage();
+p.setDefaultTimeout(9000);
+try{
+ await p.goto('http://127.0.0.1:'+server.address().port+'/app-document-studio/projects.html');
+ await p.waitForSelector('#lines input');
+ await p.fill('#rows','Motor;10;20;19;C62;1');
+ await p.locator('details:has(#tiers) summary').click();
+ await p.fill('#tiers','0=0,10=5');
+ await p.fill('#paid','100');await p.fill('#credits','10');
+ const native='<h1>Original</h1>';
+ await p.setInputFiles('#originals',{name:'layout.html',mimeType:'text/html',buffer:Buffer.from(native)});
+ await p.click('#generate');
+ const [file]=await Promise.all([p.waitForEvent('download'),p.click('#bundle a')]);
+ const z=unzipSync(fs.readFileSync(await file.path()));
+ const check=JSON.parse(strFromU8(z['checks.json']));
+ assert.equal(check.total,214.8);assert.equal(check.outstanding,104.8);
+ assert(strFromU8(z[Object.keys(z).find(k=>k.endsWith('.xml'))]).includes('104.80'));
+ assert.equal(strFromU8(z['originals/1-layout.html']),native);
+ const image=unzipSync(z['proof.docx'])['word/media/0.jpg'];
+ assert(Buffer.from(z['proof.pdf']).includes(image));
+ assert(strFromU8(z['proof.html']).includes(Buffer.from(image).toString('base64')));
+ if(process.env.SAMPLE)await file.saveAs(process.env.SAMPLE);
+ await p.fill('#paid','215');await p.click('#generate');assert.equal(await p.locator('#bundle a').count(),0);
+ await p.fill('#paid','0');await p.fill('#credits','0');await p.selectOption('#kind','ORDER');
+ await p.fill('#nextNumber','D-1');await p.fill('#portion','2/5');await p.click('#follow');
+ assert.match(await p.inputValue('#rows'),/Motor;4;/);
+ await p.fill('#nextNumber','D-2');await p.click('#rest');assert.match(await p.inputValue('#rows'),/Motor;6;/);
+ await p.fill('#rows','Motor;7;20');await p.click('#generate');assert.match(await p.innerText('#status'),/delivery quantity/);
+ console.log('Settlement, native files, design proof and residual quantities OK');
+}catch(e){console.error(await p.innerText('#status'));throw e}finally{await b.close();server.close()}
