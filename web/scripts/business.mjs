@@ -12,8 +12,8 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','439d5f12dace025e6cb13b611b52b5b7a6d5f622');
-const tpl=source('templates','914d10a079f8779a86f24622fb53513c8df1a46e');
+const biz=source('abap-business-documents','00e0954f3e4256b75f339a48f44a6b723cd96d07');
+const tpl=source('templates','3e674d3b7042818b1a9c2abf6914abd99fb2ac79');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
 fs.copyFileSync(tpl+'/forms.mjs','build/forms.mjs');
@@ -52,3 +52,10 @@ for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap
 }
 for(const name of ['buffer','base64-js','ieee754','fflate']) licenses.push('node_modules/'+name+'/LICENSE');
 fs.writeFileSync('build/business-notices.txt',licenses.map(f=>f+'\n'+fs.readFileSync(f,'utf8')).join('\n\n'));
+
+const layout=source('abap-layout','bc2329e15fd39dba449a9b8364cb8959a6b1501b');
+if(process.env.LOCAL_TEST!=='1')run('npm',['ci'],{cwd:layout,stdio:'inherit'});
+await build({entryPoints:[layout+'/layout.mjs'],bundle:true,format:'esm',outfile:'build/layout.js',minify:true});
+for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.startsWith('.')).map(n=>layout+'/node_modules/'+n)]){
+ for(const f of fs.readdirSync(dir).filter(n=>/^license/i.test(n)))fs.appendFileSync('build/business-notices.txt','\n'+dir+'\n'+fs.readFileSync(dir+'/'+f,'utf8'));
+}

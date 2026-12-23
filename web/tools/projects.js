@@ -10,7 +10,7 @@ const catalog=await (await fetch("catalog.json")).json();
 let trail=[],leaving=false,snapshots={},brand=preset("Modern");
 const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
 for(const name of Object.keys(themes))el("design").add(new Option(name,name));
-const get=()=>({...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,trail,schema:2});
+const get=()=>({pricing:el("pricing").value,...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,trail,schema:2});
 const names={html_editor:"HTML",text_editor:"Text",docx_editor:"Word",chart_editor:"Chart",label_editor:"Label",einv_viewer:"Invoice"};
 const viewSnapshot=()=>{el("detail").textContent=JSON.stringify(snapshots[el("snapshots").value],null,2)||""};
 function display(){
@@ -24,7 +24,7 @@ el("restore").onclick=()=>el("editors").querySelector('[data-app="'+el("snapshot
 function example(x){
  const str=v=>"'"+String(v).replace(/[\r\n]/g," ").replaceAll("'","''")+"'";
  const lines=[code(x.brand),"DATA(base) = zabapdoc_cl_adoc_einv_demo=>invoice( ).","DATA(doc) = zabapdoc_cl_adoc_business=>from_invoice( base ).","CLEAR: doc-items, doc-adjustments."];
- for(const [field,value] of Object.entries({number:x.number,kind:x.kind,currency:x.currency,issued:x.issued.replaceAll("-",""),due:x.due.replaceAll("-",""),reference:x.reference,"seller-name":x.seller,"buyer-name":x.buyer,"buyer-address-line1":x.address,"shipping-date":x.issued.replaceAll("-",""),"payment-terms":x.terms,"payment-remittance":x.number})){
+ for(const [field,value] of Object.entries({number:x.number,kind:x.kind,currency:x.currency,issued:x.issued.replaceAll("-",""),due:x.due.replaceAll("-",""),reference:x.reference,buyer_order:x.buyerOrder,sales_order:x.salesOrder,shipment:x.shipment,rounding:(x.rounding/100).toFixed(2),"seller-name":x.seller,"buyer-name":x.buyer,"buyer-address-line1":x.address,"shipping-date":x.issued.replaceAll("-",""),"payment-terms":x.terms,"payment-remittance":x.number})){
   lines.push("doc-"+field+" = "+str(value)+".");
  }
  x.items.forEach(([name,q,p,t,u],i)=>lines.push("APPEND VALUE #( id = '"+(i+1)+"' seller_item_id = 'P"+(i+1)+"' name = "+str(name)+"\n  quantity = "+str(q)+" unit = "+str(u)+" net_price = "+str(p)+" vat_category = '"+(t?"S":"Z")+"' vat_rate = "+str(t)+" ) TO doc-items."));
@@ -32,6 +32,7 @@ function example(x){
   const rate=x.items[0][3],pos=Number(x.adjustment)>0;
   lines.push("APPEND VALUE #( charge = "+(pos?"abap_true":"abap_false")+" amount = "+str(Math.abs(Number(x.adjustment)))+"\n  vat_category = '"+(rate?"S":"Z")+"' vat_rate = "+str(rate)+" reason = '"+(pos?"Freight":"Discount")+"' reason_code = '"+(pos?"FC":"95")+"' ) TO doc-adjustments.");
  }
+ if(x.previousInvoice)lines.push("APPEND VALUE #( number = "+str(x.previousInvoice)+" ) TO doc-preceding.");
  if(x.received)lines.push("base-totals-paid = "+str((x.received/100).toFixed(2))+".");
  lines.push("DATA(files) = zabapdoc_cl_adoc_business=>compose( doc = doc base = base brand = brand ).");
  return lines.join("\n");
@@ -69,6 +70,23 @@ function read(){
  if(![x.paid,x.credits].every(v=>/^\d{1,12}(\.\d{1,2})?$/.test(v)))throw Error('Check receipts');
  x.received=Math.round(100*x.paid)+Math.round(100*x.credits);
  if(x.received&&!['INVOICE','REMINDER','DUNNING'].includes(x.kind))throw Error('Payments require an invoice or reminder');
+ const last=k=>trail.findLast(t=>t.kind===k);
+ x.buyerOrder=last('PURCHASE')?.number??(trail.length?trail[0].buyerOrder||'':x.reference);
+ x.salesOrder=last('ORDER')?.number||'';
+ x.shipment=last('DELIVERY')?.number||'';
+ x.previousInvoice=['REMINDER','DUNNING','CREDIT'].includes(x.kind)?last('INVOICE')?.number||'':'';
+ const order=last('ORDER')||last('PURCHASE');
+ x.billed=trail.reduce((s,t)=>s+(t.kind==='INVOICE'?t.total||0:0),0);
+ x.rounding=0;
+ if(x.kind==='INVOICE'&&trail.at(-1)?.kind==='DELIVERY'&&order?.locked){
+  const shipment=trail.at(-1);
+  if(x.rows!==shipment.rows||Number(x.adjustment)||x.currency!==order.currency||x.tiers!=='0=0')throw Error('Use the agreed delivery rows and currency');
+  if(!shipment.available&&x.billed){
+   const delta=order.total-x.billed-x.gross;
+   if(!Number.isSafeInteger(delta)||Math.abs(delta)>trail.length*x.items.length)throw Error('Review cumulative billing');
+   x.rounding=delta;x.gross+=delta;
+  }
+ }
  x.dueCents=x.gross-x.received;
  remainder();
  x.detail=x.detailNote==='—'?(x.kind==='DUNNING'?'1':x.kind==='REMINDER'?x.reference:x.terms):x.detailNote;
@@ -112,7 +130,7 @@ el('checkCopies').onchange=action(async()=>{
  const baseline=expectedFiles;
  if(!baseline)throw Error('Generate a project first');
  const files=Array.from(el('checkCopies').files);
- if(files.length>30||files.reduce((sum,f)=>sum+f.size,0)>25000000)throw Error('Maximum 30 files / 25 MB');
+ if(files.length>64||files.reduce((sum,f)=>sum+f.size,0)>64000000)throw Error('Maximum 64 files / 64 MB');
  const de=document.documentElement.lang==='de',rows=[];
  for(const file of files){
   const valid=await digest(await file.arrayBuffer())===baseline[file.name];
@@ -125,23 +143,25 @@ el('checkCopies').onchange=action(async()=>{
 el('printCheck').onclick=()=>window.print();
 
 function remainder(){
+ if(el('kind').value==='INVOICE'&&trail.at(-1)?.kind==='DELIVERY')return trail.at(-1).available||'';
  if(el('kind').value!=='DELIVERY')return '';
  const prev=trail.at(-1);
- if(!prev||!['ORDER','PURCHASE','DELIVERY'].includes(prev.kind))return '';
+ if(!prev||!['ORDER','PURCHASE','DELIVERY','INVOICE'].includes(prev.kind))return '';
  const source=(prev.available||prev.rows).split('\n'),sent=el('rows').value.split('\n');
  if(source.length!==sent.length)throw Error('Delivery rows must match the order');
  return source.map((row,i)=>{
   const a=row.split(';'),b=sent[i].split(';');
   const left=Math.round(a[1]*1000)-Math.round(b[1]*1000);
-  if(a[0]!==b[0]||(a[4]||'C62')!==(b[4]||'C62')||!Number.isFinite(left)||left<0)throw Error('Check item, unit and delivery quantity');
+  if((prev.locked&&a.slice(2).join(';')!==b.slice(2).join(';'))||a[0]!==b[0]||(a[4]||'C62')!==(b[4]||'C62')||!Number.isFinite(left)||left<0)throw Error('Check item, unit and delivery quantity');
   a[1]=String(left/1000);return left?a.join(';'):'';
  }).filter(Boolean).join('\n');
 }
-el('rest').onclick=action(()=>{
+el('rest').onclick=action(async()=>{
  const x=read(),available=remainder(),number=el('nextNumber').value.trim();
  if(!available||!/^[-A-Za-z0-9._]{1,32}$/.test(number)||number===x.number||trail.some(t=>t.number===number)||trail.length>=30)throw Error('Use a new delivery ID');
- localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));
- trail.push({kind:x.kind,number:x.number,rows:x.rows,available});
+ await revision();
+ trail.push({kind:x.kind,number:x.number,rows:x.rows,available,total:x.gross,locked:trail.at(-1)?.locked});
+ el('kind').value='DELIVERY';el('paid').value=el('credits').value='0';selectCover();
  el('rows').value=available;el('number').value=number;el('nextNumber').value='';
  el('apply').value='none';snapshots={};el('originals').value='';
  grid();display();list();refresh();remember();
@@ -161,28 +181,38 @@ function pathView(){
  el('nextKind').replaceChildren(...options.map(k=>new Option(el('kind').querySelector('[value="'+k+'"]').textContent,k)));
  if(options.includes(prior))el('nextKind').value=prior;
  el('follow').disabled=!options.length;
+ el('nodes').replaceChildren(...trail.map(t=>{
+  const button=document.createElement('button');button.textContent=t.kind+' · '+t.number;
+  button.onclick=action(()=>{const revision=saved().find(v=>v.number===t.number&&v.name===el('name').value);if(!revision)throw Error('Revision unavailable locally');return openRevision(revision)});
+  return button;
+ }));
+ el('filesTree').textContent=Array.from(el('originals').files,f=>f.name+' ('+f.size+' bytes)').join(' · ');
  el('chain').textContent=[...trail.map(t=>t.number),el('number').value].join(' → ');
  const expected=coverKind(el('message').value);
  const mismatch=expected&&expected!==kind&&covers[kind]!==el('message').value;
  el('warning').textContent=mismatch?window.projectText('Check message for this document type'):'';
 }
-el('follow').onclick=action(()=>{
+el('follow').onclick=action(async()=>{
  const x=read(),kind=el('nextKind').value,number=el('nextNumber').value.trim();
  if(trail.length>=30)throw Error('Start a new project after 30 links');
  if(!paths[x.kind]?.includes(kind)||!/^[-A-Za-z0-9._]{1,32}$/.test(number)||number===x.number||trail.some(t=>t.number===number))throw Error('Use a new document ID');
  const [a,b]=el('portion').value.split('/').map(Number);
  if(kind==='DELIVERY'&&(!Number.isInteger(a)||!Number.isInteger(b)||a<1||a>b||b>1000))throw Error('Check delivery fraction');
- let rows=x.rows;
+ const locked=kind==='DELIVERY'&&x.pricing==='locked';
+ const baseRows=locked?x.items.map(item=>item.join(';')).join('\n'):x.rows;
+ let rows=baseRows;
  if(kind==='DELIVERY'&&a<b){
   if(Number(x.adjustment))throw Error('Allocate header adjustment before splitting');
-  rows=x.rows.split('\n').map(line=>{
+  rows=baseRows.split('\n').map(line=>{
    const fields=line.split(';'),n=Math.round(Number(fields[1])*1000)*a/b;
    if(!Number.isInteger(n)||n<=0)throw Error('Quantity needs more than three decimals');
    fields[1]=String(n/1000);return fields.join(';');
   }).join('\n');
  }
- localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));
- trail.push({kind:x.kind,number:x.number,rows:x.rows});
+ await revision();
+ const available=remainder();
+ trail.push({kind:x.kind,number:x.number,rows:baseRows,available,buyerOrder:x.buyerOrder,total:x.gross,currency:x.currency,locked:locked||!!trail.at(-1)?.locked});
+ if(locked)el('tiers').value='0=0';
  el('reference').value=x.number;el('number').value=number;el('kind').value=kind;el('rows').value=rows;
  el('originals').value='';if(!['REMINDER','DUNNING'].includes(kind))el('paid').value=el('credits').value='0';
  el('nextNumber').value='';el('portion').value='1/1';el('apply').value='none';snapshots={};
@@ -221,7 +251,8 @@ function refresh(){
  try{
   const x=read(),left=remainder();
   el('rest').hidden=!left;
-  if(left)el('remainder').textContent=window.projectText('Remaining')+' '+left.split('\n').map(s=>s.split(';').slice(0,2).join(' × ')).join(', ');
+  if(x.billed)el('remainder').textContent='Previously invoiced '+(x.billed/100).toFixed(2)+' '+x.currency+' · Rounding '+(x.rounding/100).toFixed(2)+' ';
+  if(left)el('remainder').textContent+=window.projectText('Remaining')+' '+left.split('\n').map(s=>s.split(';').slice(0,2).join(' × ')).join(', ');
   el('outstanding').textContent=window.projectText(x.dueCents<0?'Credit balance':'Outstanding')+' '+(Math.abs(x.dueCents)/100).toFixed(2)+' '+x.currency;
  }catch{}
  const messageId=el("message").value;
@@ -271,7 +302,7 @@ el("generate").onclick=action(async()=>{
  const project=get();
  archive["order.json"]=strToU8(JSON.stringify(project,null,2));
  archive["example.abap"]=strToU8(example(x));
- archive["checks.json"]=strToU8(JSON.stringify({kind:x.kind,currency:x.currency,positions:x.items.length,net:x.net/100,total:x.gross/100,paid:x.paid,credits:x.credits,outstanding:x.dueCents/100,xmlChecked:!!files.xml},null,2));
+ archive["checks.json"]=strToU8(JSON.stringify({kind:x.kind,currency:x.currency,positions:x.items.length,net:x.net/100,total:x.gross/100,paid:x.paid,credits:x.credits,outstanding:x.dueCents/100,billed:x.billed/100,rounding:x.rounding/100,xmlChecked:!!files.xml},null,2));
  archive["message.txt"]=strToU8(message(x).preview);
  const response=await fetch("letters/"+encodeURIComponent(x.message)+".docx");
  if(!response.ok)throw Error("Template unavailable");
@@ -284,6 +315,16 @@ el("generate").onclick=action(async()=>{
    archive['originals/'+(i+1)+'-'+f.name.replace(/[^A-Za-z0-9._-]/g,'_')]=new Uint8Array(await f.arrayBuffer());
  }
 
+ const {render}=await import('./layout.js');
+ const logistics=['DELIVERY','RETURN'].includes(x.kind);
+ const blocks=[{kind:'heading',content:el('kind').selectedOptions[0].textContent+' '+x.number},
+  {kind:'paragraph',content:x.seller+' / '+x.buyer+' / '+x.issued},
+  {kind:'header',cells:logistics?['Item','Quantity']:['Item','Quantity','Unit price','Tax']},
+  ...x.items.map(([name,q,price,tax,unit])=>({kind:'row',cells:[name,q+' '+unit,...(logistics?[]:[price.toFixed(2)+' '+x.currency,tax+'%'])]}))];
+ if(!logistics)blocks.push({kind:'paragraph',content:'Amount due '+(x.dueCents/100).toFixed(2)+' '+x.currency});
+ blocks.push({kind:'paragraph',content:x.brand.footer||x.terms});
+ const logo=x.brand.logo.startsWith('data:image/png;')?Uint8Array.from(atob(x.brand.logo.split(',')[1]),c=>c.charCodeAt(0)):undefined;
+ for(const [ext,data] of Object.entries(await render(blocks,{logo,color:x.brand.primary.slice(1),serif:x.brand.font==='Georgia'})))archive['native/document.'+ext]=data;
  const {proof}=await import('./proof.js');
  Object.assign(archive,await proof(x,document.documentElement.lang));
  const manifest={number:x.number,revision:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
@@ -292,6 +333,7 @@ el("generate").onclick=action(async()=>{
  }
  archive['manifest.json']=strToU8(JSON.stringify(manifest,null,2));
  if(n===generation)expectedFiles=manifest.files;
+ if(Object.keys(archive).length>64||Object.values(archive).reduce((s,v)=>s+v.length,0)>64000000)throw Error('Package exceeds 64 MB');
  if(n===generation)el("bundle").append(link(x.number+"-project.zip",zipSync(archive)));
 });
 
@@ -313,7 +355,11 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
    if(label==="Label"&&Array.isArray(prior.elements))v.layout={items:prior.elements,w:prior.width,h:prior.height,dpi:prior.dpm};
    if(label==="Invoice")throw Error("Invoice snapshots contain review fields only. Use Invoice to regenerate XML.");
   }
-  if(el('originals').files.length&&!confirm('Selected originals are only kept on this page. Leave without them?'))return;
+  if(el('originals').files.length){
+   const id=crypto.randomUUID();
+   await storeFiles(id,Array.from(el('originals').files));
+   sessionStorage.setItem('adoc.transfer.files',id);
+  }else sessionStorage.removeItem('adoc.transfer.files');
   const transfer=JSON.stringify({...v,project:get(),until:Date.now()+60000});
   if(transfer.length>175000)throw Error("Export a copy and remove large snapshots before opening the editor.");
   sessionStorage.setItem("adoc.transfer.z2ui5_cl_"+app,transfer);
@@ -321,6 +367,62 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
  });
  b.onclick=open;b.addEventListener("restore",open);
 }
+function attach(files){
+ if(files.length>12||files.reduce((s,f)=>s+f.size,0)>25000000)throw Error('Maximum 12 files / 25 MB');
+ const dt=new DataTransfer();
+ for(const f of files)dt.items.add(f);
+ el('originals').files=dt.files;refresh();
+}
+function storeFiles(id,files){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('adoc.local.files',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('files');
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('files','readwrite'),store=tx.objectStore('files');
+   const op=files===null?store.delete(id):files?store.put(files,id):store.get(id);
+   tx.oncomplete=()=>{db.close();resolve(op.result)};
+   tx.onabort=()=>{db.close();reject(tx.error)};
+  };
+ });
+}
+async function revision(){
+ const value={...get(),time:new Date().toISOString()};
+ if(el('originals').files.length){
+  value.fileId=crypto.randomUUID();
+  await storeFiles(value.fileId,Array.from(el('originals').files));
+ }
+ localStorage.setItem(key,JSON.stringify([value,...saved()]));
+}
+async function openRevision(value){
+ const files=value.fileId?await storeFiles(value.fileId):[];
+ load(value);attach(files||[]);
+}
+el('pricing').onchange=refresh;
+el('clearFiles').onclick=()=>attach([]);
+el('openZip').onchange=action(async()=>{
+ const file=el('openZip').files[0];
+ if(!file||file.size>65000000)throw Error('Choose a project ZIP under 65 MB');
+ const seen=new Set();let sum=0;
+ const zip=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:e=>{
+  sum+=e.originalSize;
+  if(seen.has(e.name)||seen.size>=64||sum>64000000||!/^([\w.-]+\/)?[\w.-]+$/.test(e.name)||e.name.split('/').includes('..'))throw Error('Invalid archive entry');
+  seen.add(e.name);return true;
+ }});
+ if(!zip['order.json']||zip['order.json'].length>250000||!zip['manifest.json']||zip['manifest.json'].length>100000)throw Error('Missing project manifest');
+ const manifest=JSON.parse(strFromU8(zip['manifest.json'])),project=migrate(JSON.parse(strFromU8(zip['order.json'])));
+ delete zip['manifest.json'];
+ if(project.number!==manifest.number||Object.keys(manifest.files).length!==Object.keys(zip).length)throw Error('Package mismatch');
+ const files=[];
+ for(const [name,data] of Object.entries(zip)){
+  if(await digest(data)!==manifest.files[name])throw Error('Changed file: '+name);
+  if(name.startsWith('originals/'))files.push(new File([data],name.replace(/^originals\/\d+-/,'')));
+ }
+ if(files.length>12||files.reduce((s,f)=>s+f.size,0)>25000000)throw Error('Attachment limit');
+ const old=get(),prior=Array.from(el('originals').files);
+ try{load(project);attach(files);remember();status('Project restored')}catch(e){load(old);attach(prior);throw e}
+});
+
 const saved=()=>JSON.parse(localStorage.getItem(key)||"[]");
 function list(){
  const data=saved();
@@ -368,17 +470,17 @@ function diff(){
  if(!root.childNodes.length)root.textContent=window.projectText("No changes");
 }
 function load(input){
- const x=migrate(input);el("originals").value="";
+ const x=migrate(input);el("pricing").value=x.pricing==="volume"?"volume":"locked";el("originals").value="";
  serverRevision=null;
  el("search").value=el("group").value="";gallery();
  for(const k of ids)el(k).value=x[k];
  trail=x.trail||[];snapshots=x.snapshots;brand=x.brand;grid();display();refresh();read();
 }
 
-el("load").onclick=action(()=>load(saved()[el("versions").value]));
+el("load").onclick=action(()=>openRevision(saved()[el("versions").value]));
 el("copy").onclick=action(()=>{load(saved()[el("versions").value]);el("name").value+=" copy";refresh()});
-el("save").onclick=action(()=>{read();localStorage.setItem(key,JSON.stringify([{...get(),time:new Date().toISOString()},...saved()]));list();status("Saved locally")});
-el("remove").onclick=action(()=>{const a=saved(),i=el("versions").value;if(i&&confirm(window.projectText("Delete selected revision?"))){a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
+el('save').onclick=action(async()=>{read();await revision();list();status("Saved locally")});
+el('remove').onclick=action(async()=>{const a=saved(),i=el("versions").value;if(i&&confirm(window.projectText("Delete selected revision?"))){if(a[i].fileId)await storeFiles(a[i].fileId,null);a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
 el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f||f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
 for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
@@ -502,6 +604,11 @@ try{
   if(Number.isFinite(x.until)&&Date.now()<=x.until&&Object.hasOwn(names,kind)){
     load(x.project);snapshots[kind]=x.snapshot;refresh();display();diff();el("snapshots").value=kind;viewSnapshot();
     status("Editor snapshot received. Save a revision to keep it.");
+    const transferId=sessionStorage.getItem('adoc.transfer.files');
+    if(transferId){
+     attach(await storeFiles(transferId)||[]);
+     await storeFiles(transferId,null);sessionStorage.removeItem('adoc.transfer.files');
+    }
     if(native){
      const f=JSON.parse(native);
      const allowed={docx_editor:'document.docx',einv_viewer:'invoice.xml',chart_editor:'chart.svg',label_editor:'label.zpl',html_editor:'message.html',text_editor:'text.html'};
@@ -509,9 +616,7 @@ try{
      const hex=kind==='docx_editor'||kind==='einv_viewer';
      if(hex&&(f.body.length%2||/[^0-9a-f]/i.test(f.body)))throw Error('Invalid binary output');
      const bytes=hex?Uint8Array.from(f.body.match(/../g),b=>parseInt(b,16)):strToU8(f.body);
-     const dt=new DataTransfer();
-     dt.items.add(new File([bytes],f.name,{type:'application/octet-stream'}));
-     el('originals').files=dt.files;
+     attach([...el('originals').files,new File([bytes],f.name,{type:'application/octet-stream'})]);
      refresh();
      status('Generate to include '+f.name+' in originals. Download before leaving this page.');
     }
