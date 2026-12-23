@@ -40,7 +40,7 @@ try {
   await page.setViewportSize({width:1600,height:1000});
   await click("Save revision");
   assert.equal(await page.locator("#versions option").count(),1);
-  await click("Deutsch");
+  await click("German");
   await visible("Ein Auftrag, sechs Dateien");
   await page.locator("details:has(#cards) summary").click();
   assert.equal(await page.locator("#cards button").count(),30);
