@@ -81,7 +81,7 @@ function read(){
  if(x.kind==='INVOICE'&&trail.at(-1)?.kind==='DELIVERY'&&order?.locked){
   const shipment=trail.at(-1);
   if(x.rows!==shipment.rows||Number(x.adjustment)||x.currency!==order.currency||x.tiers!=='0=0')throw Error('Use the agreed delivery rows and currency');
-  if(!shipment.available&&x.billed){
+  if(!shipment.available&&x.billed&&!trail.some((t,i)=>t.kind==='DELIVERY'&&trail[i+1]?.kind==='DELIVERY')){
    const delta=order.total-x.billed-x.gross;
    if(!Number.isSafeInteger(delta)||Math.abs(delta)>trail.length*x.items.length)throw Error('Review cumulative billing');
    x.rounding=delta;x.gross+=delta;
@@ -160,7 +160,7 @@ el('rest').onclick=action(async()=>{
  const x=read(),available=remainder(),number=el('nextNumber').value.trim();
  if(!available||!/^[-A-Za-z0-9._]{1,32}$/.test(number)||number===x.number||trail.some(t=>t.number===number)||trail.length>=30)throw Error('Use a new delivery ID');
  await revision();
- trail.push({kind:x.kind,number:x.number,rows:x.rows,available,total:x.gross,locked:trail.at(-1)?.locked});
+ trail.push({kind:x.kind,number:x.number,rows:x.rows,available,paid:x.paid,credits:x.credits,total:x.gross,locked:trail.at(-1)?.locked});
  el('kind').value='DELIVERY';el('paid').value=el('credits').value='0';selectCover();
  el('rows').value=available;el('number').value=number;el('nextNumber').value='';
  el('apply').value='none';snapshots={};el('originals').value='';
@@ -188,6 +188,9 @@ function pathView(){
  }));
  el('filesTree').textContent=Array.from(el('originals').files,f=>f.name+' ('+f.size+' bytes)').join(' · ');
  el('chain').textContent=[...trail.map(t=>t.number),el('number').value].join(' → ');
+ const chain=[...trail,{kind,number:el('number').value}];
+ const open=chain.filter((t,i)=>t.kind==='DELIVERY'&&chain[i+1]?.kind!=='INVOICE');
+ el('unbilled').textContent=open.length?' · Deliveries without invoice: '+open.map(t=>t.number).join(', '):'';
  const expected=coverKind(el('message').value);
  const mismatch=expected&&expected!==kind&&covers[kind]!==el('message').value;
  el('warning').textContent=mismatch?window.projectText('Check message for this document type'):'';
@@ -211,7 +214,7 @@ el('follow').onclick=action(async()=>{
  }
  await revision();
  const available=remainder();
- trail.push({kind:x.kind,number:x.number,rows:baseRows,available,buyerOrder:x.buyerOrder,total:x.gross,currency:x.currency,locked:locked||!!trail.at(-1)?.locked});
+ trail.push({kind:x.kind,number:x.number,rows:baseRows,available,paid:x.paid,credits:x.credits,buyerOrder:x.buyerOrder,total:x.gross,currency:x.currency,locked:locked||!!trail.at(-1)?.locked});
  if(locked)el('tiers').value='0=0';
  el('reference').value=x.number;el('number').value=number;el('kind').value=kind;el('rows').value=rows;
  el('originals').value='';if(!['REMINDER','DUNNING'].includes(kind))el('paid').value=el('credits').value='0';
@@ -324,7 +327,11 @@ el("generate").onclick=action(async()=>{
  if(!logistics)blocks.push({kind:'paragraph',content:'Amount due '+(x.dueCents/100).toFixed(2)+' '+x.currency});
  blocks.push({kind:'paragraph',content:x.brand.footer||x.terms});
  const logo=x.brand.logo.startsWith('data:image/png;')?Uint8Array.from(atob(x.brand.logo.split(',')[1]),c=>c.charCodeAt(0)):undefined;
- for(const [ext,data] of Object.entries(await render(blocks,{logo,color:x.brand.primary.slice(1),serif:x.brand.font==='Georgia'})))archive['native/document.'+ext]=data;
+ try{for(const [ext,data] of Object.entries(await render(blocks,{logo,color:x.brand.primary.slice(1),serif:x.brand.font==='Georgia'})))archive['native/document.'+ext]=data}
+ catch(error){
+  archive['native/warning.txt']=strToU8(error.message);
+  el('warning').textContent='Native summary unavailable: '+error.message;
+ }
  const {proof}=await import('./proof.js');
  Object.assign(archive,await proof(x,document.documentElement.lang));
  const manifest={number:x.number,revision:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
@@ -501,6 +508,91 @@ function step(from,to){
  try{load(x)}catch(e){status(e.message)}
  sessionStorage.setItem(draftKey,current);
 }
+el('designPDF').onclick=action(async()=>{
+ const x=read(),id=crypto.randomUUID();
+ await storeFiles(id,Array.from(el('originals').files));
+ sessionStorage.setItem('adoc.design.input',JSON.stringify({id,expires:Date.now()+3600000,project:get(),color:x.brand.primary,logo:x.brand.logo,
+  data:{number:x.number,buyer:x.buyer,seller:x.seller,terms:x.terms,amount:(x.dueCents/100).toFixed(2)+' '+x.currency,items:x.items.map(([name,qty,price,tax,unit])=>({name,qty,price,tax,unit}))}}));
+ leaving=true;location.assign('/app-pdf-form-editor/dynamic.html?studio=1');
+});
+async function designerReturn(){
+ const id=new URLSearchParams(location.search).get('design');
+ if(!id)return;
+ const info=JSON.parse(sessionStorage.getItem('adoc.design.input')||'null');
+ if(info?.id!==id||info.expires<Date.now())throw Error('Designer session expired');
+ const db=await new Promise((ok,fail)=>{const r=indexedDB.open('adoc.designer',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)});
+ const file=await new Promise((ok,fail)=>{const tx=db.transaction('files','readonly'),req=tx.objectStore('files').get(id);req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)});
+ if(!file)throw Error('Missing PDF');
+ load(info.project);attach([...(await storeFiles(id)||[]),file]);remember();
+ db.transaction('files','readwrite').objectStore('files').delete(id);db.close();
+ await storeFiles(id,null);sessionStorage.removeItem('adoc.design.input');history.replaceState(null,'','projects.html');
+ status('Designer PDF attached');
+}
+el('ledger').onclick=action(async()=>{
+ const x=read(),chain=[...trail,{...x,total:x.gross,rows:x.items.map(a=>a.join(';')).join('\n')}];
+ const start=chain.findIndex(t=>['ORDER','PURCHASE'].includes(t.kind));
+ if(start<0)throw Error('Start from an order or purchase order');
+ const order=chain[start],events=[];
+ if(!order.total||order.currency!==x.currency)throw Error('Select a priced order in the original currency');
+ const lines=order.rows.split('\n').map((row,i)=>{
+  const [name,q,price,vat='19']=row.split(';');
+  return {key:String(i+1),name,qty:Math.round(Number(q)*1000),value:Math.round(Number(price)*Number(q)*(100+Number(vat)))};
+ });
+ if(new Set(lines.map(l=>l.name)).size!==lines.length)throw Error('Use distinct item names for flow import');
+ const delta=order.total-lines.reduce((s,l)=>s+l.value,0);
+ if(!Number.isSafeInteger(delta)||Math.abs(delta)>lines.length)throw Error('Allocate adjustments and lock unit prices before import');
+ lines.at(-1).value+=delta;events.push({kind:'ORDER',id:order.number,lines});
+ for(const t of chain.slice(start+1)){
+  if(!['DELIVERY','INVOICE'].includes(t.kind))continue;
+  const source=t.kind==='DELIVERY'?order.number:events.at(-1).id;
+  if(t.kind==='INVOICE'&&events.at(-1).kind!=='DELIVERY')throw Error('Flow import requires a delivery before invoicing');
+  events.push({kind:t.kind,id:t.number,lines:t.rows.split('\n').map(row=>{
+   const [name,q]=row.split(';'),item=lines.find(l=>l.name===name);
+   if(!item)throw Error('Changed item');
+   return {source,key:item.key,position:item.key,name,qty:Math.round(Number(q)*1000)};
+  })});
+  if(t.kind==='INVOICE'){
+   if(Number(t.credits))events.push({kind:'CREDIT',source:t.number,id:t.number+'-CR',amount:Math.round(t.credits*100)});
+   if(Number(t.paid))events.push({kind:'PAYMENT',source:t.number,id:t.number+'-PM',amount:Math.round(t.paid*100)});
+  }
+ }
+ const {replay}=await import('./flow-engine.js');
+ const ledger=replay(events);
+ for(const d of ledger.rows.filter(t=>t.kind==='INVOICE')){
+  if(d.due+d.paid+d.credited!==chain.find(t=>t.number===d.id).total)throw Error('Invoice allocation differs. Review before posting.');
+ }
+ await revision();
+ sessionStorage.setItem('adoc.flow.input',JSON.stringify({name:x.name+' / '+order.number,currency:x.currency,events}));
+ leaving=true;location.assign('flow.html');
+});
+el('archiveZip').onclick=action(async()=>{
+ const a=el('bundle').querySelector('a');
+ if(!a)throw Error('Generate a project first');
+ const {archive}=await import('./vault.js');
+ const file=new File([await (await fetch(a.href)).blob()],a.download);
+ if(a!==el('bundle').querySelector('a'))throw Error('Project changed');
+ const x=read();
+ const rev=await archive(file,x.number,'Studio',x.name+' · '+x.buyer+' · '+x.kind);
+ status('Stored archive revision '+rev);
+});
+const companies='adoc.companies';
+function profiles(){
+ el('company').replaceChildren(new Option('Choose company',''),...Object.keys(JSON.parse(localStorage.getItem(companies)||'{}')).map(k=>new Option(k,k)));
+}
+el('storeBrand').onclick=action(()=>{
+ const x=read(),data=JSON.parse(localStorage.getItem(companies)||'{}');
+ localStorage.setItem(companies,JSON.stringify({...data,[x.seller]:x.brand}));profiles();
+});
+el('company').onchange=action(()=>{
+ const name=el('company').value;if(!name)return;
+ brand=validate(JSON.parse(localStorage.getItem(companies))[name]);el('seller').value=name;refresh();remember();
+});
+el('originals').addEventListener('drop',event=>{
+ event.preventDefault();
+ try{attach([...el('originals').files,...event.dataTransfer.files])}catch(e){status(e.message)}
+});
+profiles();
+
 function startHistory(){
  let checkpoint=JSON.stringify(get());
  el("save").addEventListener("click",()=>{if(el("status").textContent===window.projectText("Saved locally"))checkpoint=JSON.stringify(get())});
@@ -624,6 +716,9 @@ try{
  }
 }catch(error){status(error.message)}
 startHistory();
+await action(designerReturn)();
+const revisionTime=new URLSearchParams(location.search).get('revision');
+if(revisionTime)await action(async()=>{const v=saved().find(x=>x.time===revisionTime);if(!v)throw Error('Revision unavailable');await openRevision(v);remember()})();
 for(const k of ["generate","save","export"])el(k).disabled=false;
 
 })().catch(error=>document.getElementById("status").textContent=error.message);

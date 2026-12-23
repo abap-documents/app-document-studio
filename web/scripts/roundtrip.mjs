@@ -40,5 +40,14 @@ try{
  await p.fill('#nextNumber','D4');await p.click('#rest');await next('INVOICE','I4');
  const rounded=JSON.parse(strFromU8((await bundle())['checks.json']));
  assert.equal(rounded.rounding,-0.01);assert.equal(rounded.total,0.03);
+ const legacy=JSON.parse(strFromU8(z['order.json']));
+ legacy.schema=1;delete legacy.pricing;delete legacy.trail;delete legacy.brand;delete legacy.snapshots;
+ legacy.buyer='Łódź 東京';legacy.number='MIG-1';
+ await p.setInputFiles('#import',{name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+ await p.waitForFunction(()=>document.querySelector('#number').value==='MIG-1');
+ const migrated=await bundle();
+ assert(migrated['native/document.pdf']);
+ assert.equal(JSON.parse(strFromU8(migrated['order.json'])).schema,2);
+ assert.equal(JSON.parse(strFromU8(migrated['checks.json'])).total,107.4);
  console.log('Round trip and partial invoices passed');
 }catch(e){console.error(await p.innerText('#status'));throw e}finally{await b.close();server.close()}

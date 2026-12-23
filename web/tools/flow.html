@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Document flow</title>
+<link rel="stylesheet" href="tools.css">
+<style>article{background:white;border-left:.3rem solid #146759;padding:1rem;margin:1rem 0}article p{margin:.35rem 0}summary{cursor:pointer}pre{white-space:pre-wrap}output{color:#8f2738}table{width:100%;text-align:left}td,th{padding:.3rem;border-bottom:1px solid #ddd}#events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1rem}</style>
+<header><a href="projects.html">Studio</a> / Document flow · <a href="/app-document-archive/">Archive</a> · <a href="/app-output-manager/">Output</a></header>
+<main><h1>Document flow</h1><p>Local simulation in one browser. Confirm each entry explicitly. Returns require a separate credit. Review the source before posting.</p>
+<label>Order stream <select id="orders"></select></label><button id="sample">New sample</button>
+<section><h2 id="overview"></h2><p id="path"></p><div id="events"></div></section>
+<section><h2>Record an event</h2>
+<label>Type <select id="kind"><option value="INVOICE">Invoice / collective invoice</option><option value="FINAL">Final invoice</option><option value="DELIVERY">Delivery</option><option value="RETURN">Return confirmation</option><option value="ADVANCE">Down payment received</option><option value="PAYMENT">Payment receipt</option><option value="CANCEL">Cancellation</option><option value="CREDIT">Credit note</option><option value="DEBIT">Debit note</option><option value="CORRECTION">Correction (decrease)</option><option value="STATEMENT">Account statement</option><option value="REMINDER">Reminder</option></select></label>
+<label>New ID <input id="number" maxlength="48"></label><div id="sources"></div>
+<button id="record">Record</button><button id="export">Export ledger</button><button id="print">Print statement</button>
+<label>Import ledger <input id="import" type="file" accept=".json"></label><output role="status" id="status"></output></section>
+</main><script type="module" src="flow-ui.js"></script></html>
