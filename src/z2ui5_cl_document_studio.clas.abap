@@ -45,8 +45,8 @@ CLASS z2ui5_cl_document_studio IMPLEMENTATION.
     row5->tag( `Link` )->a( n = `text` v = `Text blocks` )->a( n = `href` v = `https://abap-documents.github.io/app-textblock-editor/` )->a( n = `target` v = `_blank` ).
     row5->tag( `Link` )->a( n = `text` v = `Open installed app` )->a( n = `class` v = `sapUiSmallMarginBegin` )->a( n = `href` v = target( `text_editor` ) ).
     DATA(row6) = box->ele( `HBox` )->a( n = `class` v = `sapUiSmallMarginTop` ).
-    row6->tag( `Link` )->a( n = `text` v = `HTML mail` )->a( n = `href` v = `https://abap-documents.github.io/app-html-editor/` )->a( n = `target` v = `_blank` ).
-    row6->tag( `Link` )->a( n = `text` v = `Open installed app` )->a( n = `class` v = `sapUiSmallMarginBegin` )->a( n = `href` v = target( `html_editor` ) ).
+    row6->tag( `Link` )->a( n = `text` v = `HTML mail` )->a( n = `href` v = `https://abap-documents.github.io/app-textblock-editor/?frame=1` )->a( n = `target` v = `_blank` ).
+    row6->tag( `Link` )->a( n = `text` v = `Open installed app` )->a( n = `class` v = `sapUiSmallMarginBegin` )->a( n = `href` v = target( `text_editor` ) && `&frame=1` ).
     box->tag( `Link` )->a( n = `text` v = `Browser workspace` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` ).
     client->view_display( view->stringify( ) ).
   ENDMETHOD.

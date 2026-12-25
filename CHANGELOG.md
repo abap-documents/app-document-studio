@@ -1,5 +1,9 @@
 # Changes
 
+## 0.8.2
+
+HTML opens the Text Block Editor with its email frame: app-html-editor is part of app-textblock-editor from its 0.6.0. The project keeps its HTML snapshot next to the Text snapshot, and a returned file is still named message.html. The link for an installed system is `?app_start=z2ui5_cl_text_editor&frame=1`.
+
 ## 0.8.1
 
 Follow the consolidated libraries: abap-business-documents now brings the brand, check, flow and layout classes itself, so the build no longer fetches abap-branding, abap-templates, abap-document-checks and abap-document-flow. The allocation engine `flow.mjs` and its test live in `web/flow/`. The Output Manager links point to its new address in app-document-archive.

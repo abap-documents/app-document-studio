@@ -56,6 +56,22 @@ try {
     sessionStorage.setItem("adoc.return",JSON.stringify({app:"z2ui5_cl_text_editor",snapshot:{source:"Revised"},project,until:Date.now()+60000}));
   });
   await page.reload();await visible("Revised");
+  assert.equal(await page.locator("#snapshots option:checked").innerText(),"Text");
+  // HTML opens the text block editor with its email frame and comes back as the HTML snapshot.
+  await page.route("**/app-textblock-editor/**",route=>route.fulfill({contentType:"text/html",body:"<title>editor</title>"}));
+  await click("HTML");
+  await page.waitForURL(/\/app-textblock-editor\/\?frame=1$/);
+  const handed=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("adoc.transfer.z2ui5_cl_text_editor")));
+  assert.equal(handed.project.editor,"html_editor");
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("adoc.transfer.z2ui5_cl_html_editor")),null);
+  await page.evaluate(project=>{
+    sessionStorage.setItem("adoc.return",JSON.stringify({app:"z2ui5_cl_text_editor",snapshot:{source:"Framed"},project,until:Date.now()+60000}));
+    sessionStorage.setItem("adoc.native",JSON.stringify({app:"z2ui5_cl_text_editor",name:"text.html",body:"<h2>Framed</h2>",until:Date.now()+60000}));
+  },handed.project);
+  await page.goto(url+"projects.html");await visible("Framed");
+  assert.equal(await page.locator("#snapshots option:checked").innerText(),"HTML");
+  assert.deepEqual(await page.locator("#snapshots option").allInnerTexts(),["Text","HTML"]);
+  assert.deepEqual(await page.evaluate(()=>Array.from(document.getElementById("originals").files,f=>f.name)),["message.html"]);
   await page.goto(url+"sap.html");
   await visible("Document tools");
   assert.deepEqual(failures, []);
