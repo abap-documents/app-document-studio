@@ -12,7 +12,7 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','00e0954f3e4256b75f339a48f44a6b723cd96d07');
+const biz=source('abap-business-documents','ee826a0530e7b33aaffd1594aa6278013dc8ff7a');
 const tpl=source('templates','303954287ebc788b116435cb22b9ab86ff147053');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
@@ -46,7 +46,7 @@ const profile=source('app-branding-editor','6103fc4946823efd54cb1c9309f36549e832
 fs.copyFileSync(profile+'/web/profile.mjs','build/profile.js');
 await build({stdin:{contents:'export {zipSync,strToU8,unzipSync,strFromU8} from "fflate"',resolveDir:process.cwd()},bundle:true,format:'esm',outfile:'build/archive.js'});
 const licenses=[profile+'/LICENSE',biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];
-for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap-einvoice','abap-html','abap-document-checks','abap-branding','abap-templates']){
+for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap-einvoice','abap-html']){
   const base=biz+'/deps/'+name+'/';
   for(const file of fs.readdirSync(base).filter(f=>f.startsWith('LICENSE')))licenses.push(base+file);
 }
@@ -61,8 +61,7 @@ for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.
 }
 
 fs.cpSync(layout+'/fonts','build/fonts',{recursive:true});
-const flow=source('abap-document-flow','eaf078a8b0544f8b6d555922000d4658b8d5ce16');
 const vault=source('app-document-archive','96fe230f7d5007412ab65ba0a720145725eb9533');
-fs.copyFileSync(flow+'/flow.mjs','build/flow-engine.js');
+fs.copyFileSync('flow/flow.mjs','build/flow-engine.js');
 fs.copyFileSync(vault+'/web/vault.mjs','build/vault.js');
-for(const dep of [flow,vault])fs.appendFileSync('build/business-notices.txt',fs.readFileSync(dep+'/LICENSE'));
+for(const dep of [vault])fs.appendFileSync('build/business-notices.txt',fs.readFileSync(dep+'/LICENSE'));
