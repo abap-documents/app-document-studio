@@ -344,7 +344,10 @@ el("generate").onclick=action(async()=>{
  if(n===generation)el("bundle").append(link(x.number+"-project.zip",zipSync(archive)));
 });
 
-for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","textblock-editor","text_editor"],["Word","docx-template-editor","docx_editor"],["Label","label-editor","label_editor"],["Chart","chart-editor","chart_editor"],["Invoice","einvoice-viewer","einv_viewer"]]){
+// HTML is the text block editor with its email frame: the same class under another address.
+// The snapshot keeps its own key, so the two do not overwrite each other in a project.
+const editorClass=app=>"z2ui5_cl_"+(app==="html_editor"?"text_editor":app);
+for(const [label,path,app] of [["HTML","textblock-editor/?frame=1","html_editor"],["Text","textblock-editor/","text_editor"],["Word","docx-template-editor/","docx_editor"],["Label","label-editor/","label_editor"],["Chart","chart-editor/","chart_editor"],["Invoice","einvoice-viewer/","einv_viewer"]]){
  const b=document.createElement("button");b.textContent=label;el("editors").append(b);
  b.dataset.app=app;
  const open=action(async restore=>{
@@ -367,10 +370,11 @@ for(const [label,path,app] of [["HTML","html-editor","html_editor"],["Text","tex
    await storeFiles(id,Array.from(el('originals').files));
    sessionStorage.setItem('adoc.transfer.files',id);
   }else sessionStorage.removeItem('adoc.transfer.files');
-  const transfer=JSON.stringify({...v,project:get(),until:Date.now()+60000});
+  // The editor echoes the project back unread, so the button that opened it travels with it.
+  const transfer=JSON.stringify({...v,project:{...get(),editor:app},until:Date.now()+60000});
   if(transfer.length>175000)throw Error("Export a copy and remove large snapshots before opening the editor.");
-  sessionStorage.setItem("adoc.transfer.z2ui5_cl_"+app,transfer);
-  leaving=true;location.assign("/app-"+path+"/");
+  sessionStorage.setItem("adoc.transfer."+editorClass(app),transfer);
+  leaving=true;location.assign("/app-"+path);
  });
  b.onclick=open;b.addEventListener("restore",open);
 }
@@ -692,7 +696,9 @@ try{
  sessionStorage.removeItem("adoc.native");
  if(raw){
   sessionStorage.removeItem("adoc.return");
-  const x=JSON.parse(raw),kind=x.app.replace(/^z2ui5_cl_/,"");
+  const x=JSON.parse(raw),opened=x.project?.editor;
+  const kind=typeof opened==="string"&&Object.hasOwn(names,opened)&&editorClass(opened)===x.app?opened:x.app.replace(/^z2ui5_cl_/,"");
+  if(x.project&&typeof x.project==="object")delete x.project.editor;
   if(Number.isFinite(x.until)&&Date.now()<=x.until&&Object.hasOwn(names,kind)){
     load(x.project);snapshots[kind]=x.snapshot;refresh();display();diff();el("snapshots").value=kind;viewSnapshot();
     status("Editor snapshot received. Save a revision to keep it.");
@@ -704,13 +710,15 @@ try{
     if(native){
      const f=JSON.parse(native);
      const allowed={docx_editor:'document.docx',einv_viewer:'invoice.xml',chart_editor:'chart.svg',label_editor:'label.zpl',html_editor:'message.html',text_editor:'text.html'};
-     if(f.app!==x.app||allowed[kind]!==f.name||!Number.isFinite(f.until)||f.until<Date.now()||typeof f.body!=='string'||!f.body.length||f.body.length>3000000)throw Error('Invalid editor output');
+     // the text block editor names its file text.html in either state
+     const sent=x.app==="z2ui5_cl_text_editor"?allowed.text_editor:allowed[kind];
+     if(f.app!==x.app||sent!==f.name||!Number.isFinite(f.until)||f.until<Date.now()||typeof f.body!=='string'||!f.body.length||f.body.length>3000000)throw Error('Invalid editor output');
      const hex=kind==='docx_editor'||kind==='einv_viewer';
      if(hex&&(f.body.length%2||/[^0-9a-f]/i.test(f.body)))throw Error('Invalid binary output');
      const bytes=hex?Uint8Array.from(f.body.match(/../g),b=>parseInt(b,16)):strToU8(f.body);
-     attach([...el('originals').files,new File([bytes],f.name,{type:'application/octet-stream'})]);
+     attach([...el('originals').files,new File([bytes],allowed[kind],{type:'application/octet-stream'})]);
      refresh();
-     status('Generate to include '+f.name+' in originals. Download before leaving this page.');
+     status('Generate to include '+allowed[kind]+' in originals. Download before leaving this page.');
     }
   }
  }
