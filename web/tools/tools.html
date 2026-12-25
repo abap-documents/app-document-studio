@@ -15,13 +15,12 @@
 <p>Use sample data. Saved versions stay in this browser on the shared Pages origin. Review and approval are local labels. Export JSON for backup or TXT for the text block and HTML editors.</p>
 <div class="grid"><label>Folder / name<br><input id="name" value="Sales/Ready"></label><label>Valid from<br><input type="date" id="start"></label><label>Through<br><input type="date" id="end"></label></div>
 <div class="grid"><label>English<textarea id="en" rows="6"># Order &amp;ORDER&amp;
-Dear &amp;NAME&amp;, your order is ready.</textarea></label><label>German<textarea id="de" rows="6"># Bestellung &amp;ORDER&amp;
-Hallo &amp;NAME&amp;, deine Bestellung ist fertig.</textarea></label></div>
+Dear &amp;NAME&amp;, your order is ready.</textarea></label><label>Translation (optional)<textarea id="translation" rows="6" placeholder="Same placeholders as the English text"></textarea></label></div>
 <p id="fields"></p>
-<button id="save">Save draft</button> <button id="review">Submit for review</button> <button id="approve">Approve</button> <button id="json">Export JSON</button> <button id="english">English TXT</button> <button id="german">German TXT</button>
+<button id="save">Save draft</button> <button id="review">Submit for review</button> <button id="approve">Approve</button> <button id="json">Export JSON</button> <button id="english">English TXT</button> <button id="translated">Translation TXT</button>
 <label>Import JSON or English TXT <input id="file" type="file" accept=".json,.txt"></label>
 <h2>Versions</h2>
-<select id="history" aria-label="Saved versions"></select> <button id="restore">Restore</button> <button id="append">Append both languages</button> <button id="clear">Clear local data</button>
+<select id="history" aria-label="Saved versions"></select> <button id="restore">Restore</button> <button id="append">Append both texts</button> <button id="clear">Clear local data</button>
 </section>
 <p role="status" id="status"></p></main>
 <script type="module" src="tools.js"></script></html>

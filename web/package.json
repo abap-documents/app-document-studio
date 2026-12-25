@@ -10,7 +10,7 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@abap-documents/tools": "github:abap-documents/.github#39c8101dc4be5e090506341885537434a9afbc19",
+    "@abap-documents/tools": "github:abap-documents/.github#b9d8dc6d36eab5763cad532abda83bee2c058f45",
     "@noble/hashes": "^2.5.0",
     "buffer": "^6.0.3",
     "copy-webpack-plugin": "^14.0.0",

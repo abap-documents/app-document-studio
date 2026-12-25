@@ -13,7 +13,7 @@ function source(name,sha){
   return dir;
 }
 const biz=source('abap-business-documents','ee826a0530e7b33aaffd1594aa6278013dc8ff7a');
-const tpl=source('templates','303954287ebc788b116435cb22b9ab86ff147053');
+const tpl=source('templates','d3666d39619d7b3673653b73e2d5f720c8df31bc');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
 fs.copyFileSync(tpl+'/forms.mjs','build/forms.mjs');

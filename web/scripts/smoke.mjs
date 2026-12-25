@@ -26,7 +26,8 @@ try {
   await click("Approve");
   await page.reload();
   assert.match(await page.locator("#history").innerText(),/Approved/);
-  await page.fill("#de","&NAME&");
+  await page.fill("#translation","&NAME&");
+  assert.match(await page.locator("#fields").innerText(),/^Placeholder mismatch/);
   assert.ok(await page.locator("#approve").isDisabled());
   await page.setViewportSize({width:420,height:880});
   await page.goto(url+"projects.html?template=quotation-ready");
@@ -40,8 +41,7 @@ try {
   await page.setViewportSize({width:1600,height:1000});
   await click("Save revision");
   assert.equal(await page.locator("#versions option").count(),1);
-  await click("German");
-  await visible("Ein Auftrag, sechs Dateien");
+  await visible("One order, six files");
   await page.locator("details:has(#cards) summary").click();
   assert.equal(await page.locator("#cards button").count(),30);
   await page.locator("#cards button").nth(1).click();
