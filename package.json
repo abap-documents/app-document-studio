@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "description": "Document Studio",
   "scripts": {
-    "prepare:deps": "node scripts/deps.mjs",
+    "prepare:deps": "adoc-app-deps",
     "check": "npm run prepare:deps && abaplint abaplint.jsonc && abap2ui5lint",
-    "test:unit": "node scripts/deps.mjs --unit",
+    "test:unit": "adoc-app-deps --unit",
     "test": "npm run check && npm run test:unit"
   },
   "license": "MIT",
   "devDependencies": {
+    "@abap-documents/tools": "github:abap-documents/.github#39c8101dc4be5e090506341885537434a9afbc19",
     "@abap2ui5/linter": "^0.13.2",
     "@abap2ui5/linter-render": "^0.13.2",
     "@abaplint/cli": "^2.120.149"
