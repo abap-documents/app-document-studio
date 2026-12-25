@@ -2,7 +2,7 @@
 
 [Open Document Studio](https://abap-documents.github.io/app-document-studio/)
 
-The browser workspace keeps favorites, recently opened tools and bilingual snapshots locally. Export a version as JSON or TXT. Only sample data belongs on Pages. Local review labels provide no authorization. The ABAP launcher links to hosted demos and optional installed apps on the same endpoint. Use hosted links in the browser demo.
+The browser workspace keeps favorites, recently opened tools and text block versions with an optional translation locally. Export a version as JSON or TXT. Only sample data belongs on Pages. Local review labels provide no authorization. The ABAP launcher links to hosted demos and optional installed apps on the same endpoint. Use hosted links in the browser demo.
 
 ## Install with abapGit
 
@@ -29,7 +29,7 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 
 Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. A returned snapshot stays separate from the source values.
 
-Switch the order project form to German with the German button. Template bodies and sample data stay in their source language. Search includes message text and saved line items.
+Search includes message text and saved line items.
 
 Order messages refer to the first position for ITEM and QTY. AMOUNT refers to the order total. Dates, locations and tracking codes remain sample values. The gallery thumbnails use the catalog defaults. Select a message to preview project values.
 
@@ -51,7 +51,7 @@ Open [Order projects](https://abap-documents.github.io/app-document-studio/proje
 
 Open projects.html?template=quotation-ready. Add a unit discount in the sixth column, then generate a ZIP. The first tax group receives the header adjustment. Net unit prices after discount flow into the ABAP sample. For a successor, enter a fresh identifier and select Save and continue. The predecessor stays in local history. A delivery fraction such as 1/2 scales quantities. Allocate header adjustments before splitting. Verify dates, terms, outstanding amounts and references manually. No stock or open-item ledger is maintained.
 
-Use the appendix selector to include an editor snapshot as escaped text in HTML and as a separate file. Word correspondence uses the bundled template. The additional print forms support German and English. Choose extracted copies for a byte comparison with the current generation. Use Print report to save as PDF. The manifest identifies a matching private team revision when available. It is unsigned and intended for local comparison. This demo retains sample master data and bank details. Use synthetic data only.
+Use the appendix selector to include an editor snapshot as escaped text in HTML and as a separate file. Word correspondence uses the bundled template. The additional print form is `form-en.html`. Choose extracted copies for a byte comparison with the current generation. Use Print report to save as PDF. The manifest identifies a matching private team revision when available. It is unsigned and intended for local comparison. This demo retains sample master data and bank details. Use synthetic data only.
 
 ## 0.6 · Output and balances
 

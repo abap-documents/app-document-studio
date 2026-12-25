@@ -16,7 +16,9 @@ try {
   state=saved;
  }
 } catch {say("Local storage unavailable or invalid. Export each version before leaving.");}
-const ids=["name","start","end","en","de"];
+const ids=["name","start","end","en","translation"];
+// Versions saved before the second text was renamed keep their text.
+const modern=v=>v&&v.translation===undefined&&typeof v.de==="string"?{...v,translation:v.de}:v;
 const current=()=>Object.fromEntries(ids.map(k=>[k,el(k).value]));
 function persist(){
  try {
@@ -53,10 +55,11 @@ document.querySelectorAll("nav a,#recent a").forEach(a=>a.onclick=()=>{
 });
 function check(){
  const x=current(),fields=s=>[...new Set(s.toUpperCase().match(/&[A-Z0-9_]+&/g)||[])].sort().join(", ");
- const match=fields(x.en)===fields(x.de);
- const valid=x.name.trim()&&x.en.trim()&&x.de.trim()&&(!x.start||!x.end||x.start<=x.end);
- el("fields").textContent=(match?"":"Placeholder mismatch · ")+"EN "+fields(x.en)+"  /  DE "+fields(x.de);
- const latest=state.versions.find(v=>v.name===x.name);
+ const translated=x.translation.trim();
+ const match=!translated||fields(x.en)===fields(x.translation);
+ const valid=x.name.trim()&&x.en.trim()&&(!x.start||!x.end||x.start<=x.end);
+ el("fields").textContent=(match?"":"Placeholder mismatch · ")+"English "+fields(x.en)+(translated?"  /  Translation "+fields(x.translation):"");
+ const latest=modern(state.versions.find(v=>v.name===x.name));
  const same=latest&&ids.every(k=>latest[k]===x[k]);
  el("save").disabled=!valid;
  el("review").disabled=!valid||!match||!same||latest.stage!=="Draft";
@@ -81,13 +84,14 @@ for(const [id,stage] of Object.entries({save:"Draft",review:"Review",approve:"Ap
  };
 }
 function load(v){
+ v=modern(v);
  if(!v||!ids.every(k=>typeof v[k]==="string"))return say("Select a valid version.");
  ids.forEach(k=>el(k).value=v[k]);check();
 }
 el("restore").onclick=()=>load(state.versions[el("history").value]);
 el("append").onclick=()=>{
- const v=state.versions[el("history").value];
- if(v)for(const k of ["en","de"])el(k).value+="\n"+v[k];
+ const v=modern(state.versions[el("history").value]);
+ if(v)for(const k of ["en","translation"])if(typeof v[k]==="string"&&v[k])el(k).value+="\n"+v[k];
  check();
 };
 el("file").onchange=async e=>{
@@ -98,6 +102,6 @@ el("file").onchange=async e=>{
 el("clear").onclick=()=>{if(confirm("Erase saved Studio versions, favorites and recent tools?")){localStorage.removeItem(key);location.reload()}};
 el("json").onclick=()=>download("translation.json",JSON.stringify(current(),null,2));
 el("english").onclick=()=>download("en.txt",el("en").value);
-el("german").onclick=()=>download("de.txt",el("de").value);
+el("translated").onclick=()=>download("translation.txt",el("translation").value);
 ids.forEach(k=>el(k).oninput=check);
 historyList();

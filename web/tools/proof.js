@@ -40,9 +40,8 @@ function word(images){
  files['word/document.xml']=strToU8(doc+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="0" w:bottom="0" w:left="0" w:right="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>');
  return zipSync(files);
 }
-export async function proof(x,lang){
+export async function proof(x){
  const b=x.brand,images=[],pages=[],logistics=['DELIVERY','RETURN'].includes(x.kind);
- const de=lang==='de',label=(a,c)=>de?a:c;
  let logo;
  if(b.logo){logo=new Image();logo.src=b.logo;await logo.decode()}
  const money=n=>(n/100).toFixed(2)+' '+x.currency;
@@ -56,7 +55,7 @@ export async function proof(x,lang){
   g.fillStyle='white';g.fillRect(0,0,c.width,c.height);box(m,10,b.primary);
   text(b.header,m+68,0,w-240,b.primary,32,true);
   if(logo){const r=Math.min(210/logo.width,80/logo.height);g.drawImage(logo,m+w-logo.width*r,m+20,logo.width*r,logo.height*r)}
-  text(forms[x.kind][0].split('|')[de?0:1],m+155,0,w*.64,b.primary,50,true);
+  text(forms[x.kind][0],m+155,0,w*.64,b.primary,50,true);
   text(x.number,m+155,w,w*.34,b.accent,31,true,true);
   text(x.seller+' → '+x.buyer,m+218);text(x.address,m+262);
   text(x.issued+'   /   '+x.reference+'   /   '+x.due,m+312,0,w,b.accent);
@@ -65,7 +64,7 @@ export async function proof(x,lang){
    text(name,y,14,w*.42,color);text(q,y,w*.61,w*.17,color,23,false,true);
    if(!logistics){text(price,y,w*.78,w*.16,color,22,false,true);text(amount,y,w-14,w*.19,color,22,false,true)}
   }
-  row(label('Artikel','Item'),label('Menge','Quantity'),label('Preis','Price'),label('Netto','Net'),m+399,'white');
+  row('Item','Quantity','Price','Net',m+399,'white');
   x.items.slice(start,start+10).forEach(([name,q,p,vat,u],i)=>{
    const y=m+420+i*64;
    if(b.table_style==='striped'&&i%2===0)box(y,64,'#eef3f6');
@@ -75,9 +74,9 @@ export async function proof(x,lang){
   if(start+10>=x.items.length){
    box(m+1082,3,b.accent);
    if(!logistics){
-    text(label('Netto','Net')+' '+money(x.net)+'   /   '+label('Steuer','Tax')+' '+money(x.gross-x.net),m+1135);
-    if(x.received)text(label('Verrechnet','Applied')+' '+money(x.received),m+1185);
-    text(forms[x.kind][3].split('|')[de?0:1]+' '+money(x.dueCents),m+1250,w,w,b.primary,36,true,true);
+    text('Net '+money(x.net)+'   /   Tax '+money(x.gross-x.net),m+1135);
+    if(x.received)text('Applied '+money(x.received),m+1185);
+    text(forms[x.kind][3]+' '+money(x.dueCents),m+1250,w,w,b.primary,36,true,true);
    }
    text(x.detail,m+1310);
   }

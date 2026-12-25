@@ -3,7 +3,7 @@ import {form} from './forms.mjs';
 import {zipSync,strToU8,unzipSync,strFromU8} from './archive.js';
 (async()=>{
 const el=id=>document.getElementById(id);
-const status=t=>el("status").textContent=window.projectText(t);
+const status=t=>el("status").textContent=t;
 const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
 const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote","tiers","paid","credits"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
@@ -51,7 +51,7 @@ function read(){
  const groups=new Map();
  x.items=x.rows.split(/\r?\n/).map((line,i)=>{
    let [label,q,p,vat="19",unit="C62",discount="0",extra]=line.split(";").map(t=>t.trim());
-   if(!/^\d{1,6}(\.\d{1,2})?$/.test(discount)||+discount>+p||extra!=null||!label||label.length>60||!/^\d{1,4}(\.\d{1,3})?$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p)||!/^\d{1,2}(\.\d{1,2})?$/.test(vat)||!["C62","HUR","KGM","MTR","LTR"].includes(unit))throw Error(window.projectText("Check item")+" "+(i+1));
+   if(!/^\d{1,6}(\.\d{1,2})?$/.test(discount)||+discount>+p||extra!=null||!label||label.length>60||!/^\d{1,4}(\.\d{1,3})?$/.test(q)||!Number(q)||!/^\d{1,6}(\.\d{1,2})?$/.test(p)||!/^\d{1,2}(\.\d{1,2})?$/.test(vat)||!["C62","HUR","KGM","MTR","LTR"].includes(unit))throw Error("Check item"+" "+(i+1));
    const rebate=tiers.filter(([min])=>+q>=min).at(-1)?.[1]||0;
    p=(Math.floor(((Math.round(+p*100)-Math.round(+discount*100))*(10000-Math.round(rebate*100))+5000)/10000)/100).toFixed(2);
    const cents=Math.floor((Math.round(Number(q)*1000)*Math.round(Number(p)*100)+500)/1000);
@@ -131,10 +131,10 @@ el('checkCopies').onchange=action(async()=>{
  if(!baseline)throw Error('Generate a project first');
  const files=Array.from(el('checkCopies').files);
  if(files.length>64||files.reduce((sum,f)=>sum+f.size,0)>64000000)throw Error('Maximum 64 files / 64 MB');
- const de=document.documentElement.lang==='de',rows=[];
+ const rows=[];
  for(const file of files){
   const valid=await digest(await file.arrayBuffer())===baseline[file.name];
-  rows.push(file.name+' · '+(valid?'OK':de?'Geändert oder unbekannt':'Changed or unknown'));
+  rows.push(file.name+' · '+(valid?'OK':'Changed or unknown'));
  }
  if(expectedFiles!==baseline)return;
  el('report').textContent=rows.join('\n');
@@ -193,7 +193,7 @@ function pathView(){
  el('unbilled').textContent=open.length?' · Deliveries without invoice: '+open.map(t=>t.number).join(', '):'';
  const expected=coverKind(el('message').value);
  const mismatch=expected&&expected!==kind&&covers[kind]!==el('message').value;
- el('warning').textContent=mismatch?window.projectText('Check message for this document type'):'';
+ el('warning').textContent=mismatch?'Check message for this document type':'';
 }
 el('follow').onclick=action(async()=>{
  const x=read(),kind=el('nextKind').value,number=el('nextNumber').value.trim();
@@ -243,7 +243,7 @@ function editorText(x){
 }
 el('apply').onchange=()=>{refresh();remember()};
 el('printForm').onclick=action(()=>{
- const x=read();frame.hidden=false;frame.srcdoc=form(x,document.documentElement.lang==='de'?'de':'en');
+ const x=read();frame.hidden=false;frame.srcdoc=form(x);
 });
 
 function refresh(){
@@ -255,8 +255,8 @@ function refresh(){
   const x=read(),left=remainder();
   el('rest').hidden=!left;
   if(x.billed)el('remainder').textContent='Previously invoiced '+(x.billed/100).toFixed(2)+' '+x.currency+' · Rounding '+(x.rounding/100).toFixed(2)+' ';
-  if(left)el('remainder').textContent+=window.projectText('Remaining')+' '+left.split('\n').map(s=>s.split(';').slice(0,2).join(' × ')).join(', ');
-  el('outstanding').textContent=window.projectText(x.dueCents<0?'Credit balance':'Outstanding')+' '+(Math.abs(x.dueCents)/100).toFixed(2)+' '+x.currency;
+  if(left)el('remainder').textContent+='Remaining '+left.split('\n').map(s=>s.split(';').slice(0,2).join(' × ')).join(', ');
+  el('outstanding').textContent=(x.dueCents<0?'Credit balance':'Outstanding')+' '+(Math.abs(x.dueCents)/100).toFixed(2)+' '+x.currency;
  }catch{}
  const messageId=el("message").value;
  for(const [id,type] of [["letter","docx"],["example","pdf"]]){
@@ -269,8 +269,8 @@ function refresh(){
  el("brandBar").textContent=brand.header+" · "+brand.name;
  if(brand.logo){const img=new Image();img.src=brand.logo;el("brandBar").prepend(img)}
  el("balance").textContent="";
- try{const x=read();el("balance").textContent=window.projectText("Net")+" "+(x.net/100).toFixed(2)+" · "+window.projectText("VAT")+" "+((x.gross-x.net)/100).toFixed(2)+" · "+window.projectText("Total")+" "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
- try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=window.projectText(e.message)}
+ try{const x=read();el("balance").textContent="Net "+(x.net/100).toFixed(2)+" · VAT "+((x.gross-x.net)/100).toFixed(2)+" · Total "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
+ try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=e.message}
  diff();
 }
 async function generate(x){
@@ -294,13 +294,13 @@ el("generate").onclick=action(async()=>{
    if(ext==="pdf"){
     const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));urls.push(url);
     const preview=document.createElement("button");
-    preview.textContent=window.projectText("Preview PDF");
+    preview.textContent="Preview PDF";
     preview.onclick=()=>{el("pdfPreview").src=url;el("pdfPreview").hidden=false};
     el("bundle").append(preview);
    }
  }
  if(files.html){frame.srcdoc=files.html;frame.hidden=false}
- status((files.xml?"6 files":Object.keys(files).length+" files")+" · "+window.projectText("Totals checked"));
+ status((files.xml?"6 files":Object.keys(files).length+" files")+" · Totals checked");
  if(n!==generation)return;
  const project=get();
  archive["order.json"]=strToU8(JSON.stringify(project,null,2));
@@ -311,7 +311,7 @@ el("generate").onclick=action(async()=>{
  if(!response.ok)throw Error("Template unavailable");
  if(x.kind==='PROFORMA'&&x.message==='order-received')archive['letter.docx']=archive[x.number+'.docx'];
  else archive["letter.docx"]=fillDoc(new Uint8Array(await response.arrayBuffer()),x,message(x).fields);
- for(const lang of ['en','de'])archive['form-'+lang+'.html']=strToU8(form(x,lang));
+ archive['form-en.html']=strToU8(form(x));
  if(appendix)archive['appendix.txt']=strToU8(appendix);
  for(const [i,f] of originals.entries()){
    if(!/\.(docx|html?|xml|svg|txt|zpl|pdf|json|png|csv|md|abap)$/i.test(f.name))throw Error('Unsupported original');
@@ -333,7 +333,7 @@ el("generate").onclick=action(async()=>{
   el('warning').textContent='Native summary unavailable: '+error.message;
  }
  const {proof}=await import('./proof.js');
- Object.assign(archive,await proof(x,document.documentElement.lang));
+ Object.assign(archive,await proof(x));
  const manifest={number:x.number,revision:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.rev:null,state:!originals.length&&serverRevision?.raw===JSON.stringify(project)?serverRevision.status:'draft',files:{}};
  for(const [path,data] of Object.entries(archive)){
    manifest.files[path]=await digest(data);
@@ -464,7 +464,7 @@ function diff(){
    left="…"+oldText.slice(Math.max(0,pos-20),pos+100);right="…"+newText.slice(Math.max(0,pos-20),pos+100);
   }
   mark.textContent=k+" · "+left+" → "+right;
-  button.textContent=window.projectText("Restore");
+  button.textContent="Restore";
   button.onclick=()=>{restore();grid();display();refresh();remember()};
   line.append(mark,button);root.append(line);
  }
@@ -478,7 +478,7 @@ function diff(){
   if(x.snapshots[k])snapshots[k]=x.snapshots[k];else delete snapshots[k];
  });
  change("Design",x.brand,y.brand,()=>brand=x.brand);
- if(!root.childNodes.length)root.textContent=window.projectText("No changes");
+ if(!root.childNodes.length)root.textContent="No changes";
 }
 function load(input){
  const x=migrate(input);el("pricing").value=x.pricing==="volume"?"volume":"locked";el("originals").value="";
@@ -491,7 +491,7 @@ function load(input){
 el("load").onclick=action(()=>openRevision(saved()[el("versions").value]));
 el("copy").onclick=action(()=>{load(saved()[el("versions").value]);el("name").value+=" copy";refresh()});
 el('save').onclick=action(async()=>{read();await revision();list();status("Saved locally")});
-el('remove').onclick=action(async()=>{const a=saved(),i=el("versions").value;if(i&&confirm(window.projectText("Delete selected revision?"))){if(a[i].fileId)await storeFiles(a[i].fileId,null);a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
+el('remove').onclick=action(async()=>{const a=saved(),i=el("versions").value;if(i&&confirm("Delete selected revision?")){if(a[i].fileId)await storeFiles(a[i].fileId,null);a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
 el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f||f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
 for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
@@ -599,7 +599,7 @@ profiles();
 
 function startHistory(){
  let checkpoint=JSON.stringify(get());
- el("save").addEventListener("click",()=>{if(el("status").textContent===window.projectText("Saved locally"))checkpoint=JSON.stringify(get())});
+ el("save").addEventListener("click",()=>{if(el("status").textContent==="Saved locally")checkpoint=JSON.stringify(get())});
  window.addEventListener("beforeunload",event=>{
    if(checkpoint!==JSON.stringify(get())&&!leaving){event.preventDefault();event.returnValue=""}
  });
@@ -627,7 +627,7 @@ function grid(){
   const v=value.split(";").map(t=>t.trim());v[3]??="19";v[4]??="C62";v[5]??="0";
   for(const [j,key] of ["Item","Quantity","Price","VAT %","Unit","Discount / unit"].entries()){
    const label=document.createElement("label"),field=document.createElement(j===4?"select":"input");
-   label.textContent=window.projectText(key);
+   label.textContent=key;
    if(j===4)for(const u of ["C62","HUR","KGM","MTR","LTR"])field.add(new Option(u,u));
    field.value=v[j]??"";field.setAttribute("aria-label",key+" "+(i+1));label.append(field);div.append(label);
    field.oninput=()=>{v[j]=field.value.replaceAll(";","");values[i]=v.join(";");el("rows").value=values.join("\n");refresh()};
@@ -638,11 +638,9 @@ function grid(){
  }));
 }
 window.addEventListener("pageshow",()=>{leaving=false});
-window.addEventListener("project-language",()=>{grid();refresh()});
 
 for(const k of ["search","group"])el(k).oninput=()=>{gallery();refresh()};
 el("filter").oninput=action(list);el("versions").onchange=diff;
-window.addEventListener("project-language",()=>{const s=el("status");s.textContent=window.projectText(s.textContent)});
 let serverRevision=null;
 const server=document.getElementById("team");
 if(location.hostname!=="abap-documents.github.io"){
