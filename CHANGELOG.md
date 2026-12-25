@@ -4,6 +4,10 @@
 
 English only. The German button of the order project page and its translation table are removed, and so is the German print form: a project ZIP holds `form-en.html` and no `form-de.html`, and the proof sheet has English captions. The print forms come from templates after its English-only change, where `form(order, theme)` takes no language. In the text block library the second text is an optional translation in any language instead of a required German text; its placeholders are compared with the English text when it is filled, and it exports as `translation.txt`. A version saved earlier keeps its second text.
 
+A saved revision the page can no longer read no longer blocks the order on screen. Such a revision - for example one whose message is not in the catalog any more - made Generate, the follow-on documents and every field change fail with "Invalid order" while it was selected in the list. The comparison now says "Saved revision cannot be read" with the reason, and the revision can be deleted. `scripts/revisions.mjs` checks it.
+
+The tools package is taken at the commit where `adoc-app-deps` stops when `package.json` and `web/package.json` name it at different commits.
+
 ## 0.8.2
 
 HTML opens the Text Block Editor with its email frame: app-html-editor is part of app-textblock-editor from its 0.6.0. The project keeps its HTML snapshot next to the Text snapshot, and a returned file is still named message.html. The link for an installed system is `?app_start=z2ui5_cl_text_editor&frame=1`.

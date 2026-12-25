@@ -6,11 +6,11 @@
   "scripts": {
     "build": "cd .. && adoc-app-deps --web && cd web && webpack --mode production && node scripts/home.mjs && node scripts/business.mjs",
     "serve": "adoc-app-serve",
-    "test": "node flow/test.mjs && node scripts/smoke.mjs && node scripts/scenarios.mjs && node scripts/balances.mjs && node scripts/roundtrip.mjs"
+    "test": "node flow/test.mjs && node scripts/smoke.mjs && node scripts/scenarios.mjs && node scripts/balances.mjs && node scripts/roundtrip.mjs && node scripts/revisions.mjs"
   },
   "license": "MIT",
   "devDependencies": {
-    "@abap-documents/tools": "github:abap-documents/.github#b9d8dc6d36eab5763cad532abda83bee2c058f45",
+    "@abap-documents/tools": "github:abap-documents/.github#dc5d4a282f2a4a4cc64dfda5c677f55fec1cdcd5",
     "@noble/hashes": "^2.5.0",
     "buffer": "^6.0.3",
     "copy-webpack-plugin": "^14.0.0",

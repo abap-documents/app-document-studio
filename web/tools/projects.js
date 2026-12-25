@@ -452,7 +452,10 @@ function diff(){
  const root=el("diff");root.replaceChildren();
  if(!el("versions").value)return;
  const old=saved()[el("versions").value];if(!old)return;
- const x=migrate(old),y=get();
+ // A revision this page can no longer read is named here; the order on screen stays usable.
+ let x;
+ try{x=migrate(old)}catch(e){root.textContent="Saved revision cannot be read: "+e.message;return}
+ const y=get();
  function change(k,a,b,restore){
   if(JSON.stringify(a)===JSON.stringify(b))return;
   const line=document.createElement("div"),mark=document.createElement("mark"),button=document.createElement("button");
