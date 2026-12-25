@@ -6,46 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  syntax:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npm run prepare:deps && node scripts/compat.mjs --publish
-      - if: github.event_name == 'push'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: downported-source
-          path: src
-  publish:
-    needs: syntax
-    if: github.event_name == 'push' && github.repository_owner == 'abap-documents'
-    runs-on: ubuntu-latest
+  compatibility:
     permissions:
       contents: write
-    concurrency: downport
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: downported-source
-          path: src
-      - name: Publish the checked source without rewriting history
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git fetch origin main
-          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || exit 0
-          git add src
-          parents=(-p "$GITHUB_SHA")
-          if git ls-remote --exit-code origin refs/heads/702; then
-            git fetch --depth=1 origin refs/heads/702
-            parents+=(-p "$(git rev-parse FETCH_HEAD)")
-          fi
-          rev=$(git commit-tree "$(git write-tree)" "${parents[@]}" -m "Downport of $GITHUB_SHA to 7.02")
-          git push origin "$rev:refs/heads/702"
+    uses: abap-documents/.github/.github/workflows/app-compatibility.yml@39c8101dc4be5e090506341885537434a9afbc19

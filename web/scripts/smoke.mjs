@@ -1,5 +1,5 @@
 import {chromium} from "playwright";
-import {serve} from "./serve.mjs";
+import {serve} from "@abap-documents/tools/tools/app/serve.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 

@@ -13,6 +13,8 @@ Install these dependencies first, then this repository and start `Z2UI5_CL_DOCUM
 
 Run `npm ci && npm test` at the root. In `web` run `npm ci && npm run build`, `npx playwright install chromium` and `npm test`.
 
+The build scripts, the webpack configuration and the browser entry of the page come from [`@abap-documents/tools`](https://github.com/abap-documents/.github/tree/main/tools/app), which both `package.json` files name by commit.
+
 ## Document tools
 
 [Studio](https://abap-documents.github.io/app-document-studio/) · [Guides](https://abap-documents.github.io/docs/) · [Templates](https://github.com/abap-documents/templates)
@@ -21,7 +23,7 @@ The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and 
 
 ### ABAP versions
 
-The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
+The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && npx adoc-app-compat` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
 
 [Open a project](https://abap-documents.github.io/app-document-studio/projects.html). Use synthetic data only. The project starts with synthetic invoice data. EUR and 19% VAT are editable defaults. Bank details, tax IDs and parts of the address remain fictional. The PDF is a summary. Output is for evaluation only.
 
