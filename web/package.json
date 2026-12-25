@@ -6,7 +6,7 @@
   "scripts": {
     "build": "cd .. && node scripts/deps.mjs --web && cd web && webpack --mode production && node scripts/home.mjs && node scripts/business.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node scripts/smoke.mjs && node scripts/scenarios.mjs && node scripts/balances.mjs && node scripts/roundtrip.mjs"
+    "test": "node flow/test.mjs && node scripts/smoke.mjs && node scripts/scenarios.mjs && node scripts/balances.mjs && node scripts/roundtrip.mjs"
   },
   "license": "MIT",
   "devDependencies": {

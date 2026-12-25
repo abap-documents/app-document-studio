@@ -1,5 +1,9 @@
 # Changes
 
+## 0.8.1
+
+Follow the consolidated libraries: abap-business-documents now brings the brand, check, flow and layout classes itself, so the build no longer fetches abap-branding, abap-templates, abap-document-checks and abap-document-flow. The allocation engine `flow.mjs` and its test live in `web/flow/`. The Output Manager links point to its new address in app-document-archive.
+
 ## 0.8.0
 
 Add saved project shortcuts, company profiles, a branching allocation ledger, international summaries, designer return and archive handoff.
