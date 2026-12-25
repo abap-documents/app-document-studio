@@ -42,7 +42,7 @@ await build({
   }}]
 });
 
-const profile=source('app-branding-editor','6103fc4946823efd54cb1c9309f36549e8329b6b');
+const profile=source('app-branding-editor','e6ce050b95be6cf55133357349ca1ed2cad8d9e6');
 fs.copyFileSync(profile+'/web/profile.mjs','build/profile.js');
 await build({stdin:{contents:'export {zipSync,strToU8,unzipSync,strFromU8} from "fflate"',resolveDir:process.cwd()},bundle:true,format:'esm',outfile:'build/archive.js'});
 const licenses=[profile+'/LICENSE',biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];

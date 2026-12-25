@@ -31,6 +31,9 @@ try{
  assert.equal(await p.inputValue('#buyer'),'South GmbH');
  await p.click('#remove');
  await p.waitForFunction(()=>!document.querySelector('#versions option'));
+ // A design file that holds no profile is named as that.
+ await p.setInputFiles('#brandFile',{name:'brand.json',mimeType:'application/json',buffer:Buffer.from('null')});
+ await p.getByText('Invalid brand profile',{exact:true}).waitFor({timeout:5000});
  assert.deepEqual(errors,[]);
  console.log('An unreadable saved revision is named and leaves the order usable');
 }catch(e){console.error(await p.innerText('#status'),errors);throw e}finally{await b.close();server.close()}
