@@ -548,7 +548,7 @@ el('ledger').onclick=action(async()=>{
  if(new Set(lines.map(l=>l.name)).size!==lines.length)throw Error('Use distinct item names for flow import');
  const delta=order.total-lines.reduce((s,l)=>s+l.value,0);
  if(!Number.isSafeInteger(delta)||Math.abs(delta)>lines.length)throw Error('Allocate adjustments and lock unit prices before import');
- lines.at(-1).value+=delta;events.push({kind:'ORDER',id:order.number,lines});
+ (lines.findLast(l=>l.value)||lines.at(-1)).value+=delta;events.push({kind:'ORDER',id:order.number,lines});
  for(const t of chain.slice(start+1)){
   if(!['DELIVERY','INVOICE'].includes(t.kind))continue;
   const source=t.kind==='DELIVERY'?order.number:events.at(-1).id;

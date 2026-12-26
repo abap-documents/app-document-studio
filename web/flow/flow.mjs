@@ -15,7 +15,9 @@ export function replay(events){
     if(!key||doc.lines.has(key))throw Error('Use distinct line IDs');
     let value=line.value;
     if(e.kind==='ORDER'){
-     check(qty,1e12);check(value,1e13);
+     check(qty,1e12);
+     // an item free of charge has the value zero
+     if(value!==0)check(value,1e13);
     }else{
      const parent=link(source),from=parent.lines.get(line.position);
      if(!from||parent.kind!==({DELIVERY:'ORDER',INVOICE:'DELIVERY',FINAL:'DELIVERY',RETURN:'DELIVERY'})[e.kind])throw Error('Wrong source line');

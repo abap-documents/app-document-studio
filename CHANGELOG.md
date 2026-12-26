@@ -10,6 +10,8 @@ The tools package is taken at the commit where `adoc-app-deps` stops when `packa
 
 A design file or company profile that holds no profile - a JSON file with `null`, for example - is reported as "Invalid brand profile". The status line showed "Cannot read properties of null (reading 'name')". The check comes with `profile.mjs` of app-branding-editor 0.1.1; the tools package is taken at the commit where the unit tests no longer run the copy of `src` a page build left in `.deps`.
 
+An order with an item free of charge opens in the document flow. "Save and review flow" and the import of a ledger refused a line with the price 0 with "Invalid or excessive allocation". A rounding difference of the import goes to the last item that has a price.
+
 ## 0.8.2
 
 HTML opens the Text Block Editor with its email frame: app-html-editor is part of app-textblock-editor from its 0.6.0. The project keeps its HTML snapshot next to the Text snapshot, and a returned file is still named message.html. The link for an installed system is `?app_start=z2ui5_cl_text_editor&frame=1`.
