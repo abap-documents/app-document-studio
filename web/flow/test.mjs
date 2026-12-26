@@ -11,6 +11,8 @@ const log=[{id:'O',kind:'ORDER',lines:[{key:'1',qty:3000,value:100}]},
  {id:'M',kind:'PAYMENT',source:'I',amount:10}];
 assert.equal(replay(log).due,58);
 assert.throws(()=>replay([...log,log[0]]));
+// The pattern of a document ID also matches the words undefined and null.
+for(const id of [undefined,null])assert.throws(()=>replay([{...log[0],id}]),/unique document ID/);
 assert.throws(()=>replay([...log,{id:'X',kind:'INVOICE',lines:[line('B',1)]}]));
 assert.throws(()=>replay([...log,{id:'X',kind:'PAYMENT',source:'I',amount:999}]));
 // An item free of charge is delivered and billed with the others.

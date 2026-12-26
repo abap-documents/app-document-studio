@@ -25,6 +25,8 @@ The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and 
 
 The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && npx adoc-app-compat` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
 
+`abaplint.jsonc` names every rule. The compatibility script reads it as plain JSON, so the reasons for the rules set to `false` are here: `object_naming`, `method_parameter_names` and `local_variable_names` ask for other names than this source uses, `line_break_multiple_parameters` breaks every `a( n = v = )` call of a view, and `prefer_raise_exception_new` needs ABAP 7.52.
+
 [Open a project](https://abap-documents.github.io/app-document-studio/projects.html). Use synthetic data only. The project starts with synthetic invoice data. EUR and 19% VAT are editable defaults. Bank details, tax IDs and parts of the address remain fictional. The PDF is a summary. Output is for evaluation only.
 
 Saving writes a revision to local storage shared by this Pages origin. Export JSON before clearing the browser. Transfers use session storage and expire for import after 60 seconds. A receiving editor consumes the entry once. A returned snapshot stays separate from the source values.

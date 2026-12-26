@@ -14,6 +14,14 @@ An order with an item free of charge opens in the document flow. "Save and revie
 
 Built with abap-business-documents 0.7.0, abap-layout 0.3.0 and app-document-archive 0.2.0: `&` and `<` in a name are right in the Word document, lines of the PDF break between words, and a line break shows in the HTML.
 
+Studio opened with only part of its page after Compare, Archive or Output queue had been used: the list of recently opened tools expected a description on every card, and without one the text block library stayed without its versions and its buttons.
+
+Duplicate keeps the original files attached to the revision. Load and Duplicate without a saved revision say "Select a saved revision". Unreadable saved projects on the start page are reported instead of leaving the list empty, and a CSV or design file that is too large is refused with the size allowed.
+
+A ledger with an event without an ID is refused. The team server refuses NaN and Infinity in a project: it stored them and could not send the revision back.
+
+abaplint 2.120.154 with every rule that fits the source.
+
 ## 0.8.2
 
 HTML opens the Text Block Editor with its email frame: app-html-editor is part of app-textblock-editor from its 0.6.0. The project keeps its HTML snapshot next to the Text snapshot, and a returned file is still named message.html. The link for an installed system is `?app_start=z2ui5_cl_text_editor&frame=1`.

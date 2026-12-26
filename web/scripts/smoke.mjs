@@ -26,6 +26,15 @@ try {
   await click("Approve");
   await page.reload();
   assert.match(await page.locator("#history").innerText(),/Approved/);
+  // A card without a description among the recently opened tools leaves the page working.
+  await page.evaluate(()=>{
+    const state=JSON.parse(localStorage.getItem("adoc.studio.v1"));
+    state.recent=[[...document.querySelectorAll("nav a")].findIndex(a=>a.textContent==="Archive")];
+    localStorage.setItem("adoc.studio.v1",JSON.stringify(state));
+  });
+  await page.reload();
+  assert.match(await page.locator("#recent").innerText(),/Archive/);
+  assert.match(await page.locator("#history").innerText(),/Approved/);
   await page.fill("#translation","&NAME&");
   assert.match(await page.locator("#fields").innerText(),/^Placeholder mismatch/);
   assert.ok(await page.locator("#approve").isDisabled());

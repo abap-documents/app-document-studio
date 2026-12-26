@@ -1,30 +1,31 @@
 CLASS z2ui5_cl_document_studio DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
+    "! Address of an installed app on the same endpoint
+    "!
+    "! @parameter app    | name of the app class without the prefix z2ui5_cl_
+    "! @parameter result | query string that starts the app
     CLASS-METHODS target IMPORTING app TYPE string RETURNING VALUE(result) TYPE string.
 ENDCLASS.
 
 CLASS z2ui5_cl_document_studio IMPLEMENTATION.
   METHOD target.
-    result = `?app_start=z2ui5_cl_` && app.
+    result = |?app_start=z2ui5_cl_{ app }|.
   ENDMETHOD.
+
   METHOD z2ui5_if_app~main.
-    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
-    view = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
+    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns` v = `sap.m`
         )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
-        )->a( n = `xmlns:core` v = `sap.ui.core`
-        )->a( n = `xmlns:l` v = `sap.ui.layout`
-        )->a( n = `xmlns:z2ui5` v = `z2ui5.cc`
         )->a( n = `displayBlock` v = `true`
         )->a( n = `height` v = `100%` ).
-    page = view->ele( `Page`
+    DATA(box) = view->ele( `Page`
         )->a( n = `title` v = `Document Studio`
         )->a( n = `showNavButton` b = client->check_app_prev_stack( )
-        )->a( n = `navButtonPress` v = client->_event_nav_app_leave( ) ).
+        )->a( n = `navButtonPress` v = client->_event_nav_app_leave( )
+        )->ele( `VBox`
+        )->a( n = `class` v = `sapUiContentPadding` ).
 
-    DATA(box) = page->ele( `VBox` )->a( n = `class` v = `sapUiContentPadding` ).
     box->tag( `Title` )->a( n = `text` v = `Document tools` ).
     DATA(row0) = box->ele( `HBox` )->a( n = `class` v = `sapUiSmallMarginTop` ).
     row0->tag( `Link` )->a( n = `text` v = `PDF forms` )->a( n = `href` v = `https://abap-documents.github.io/app-pdf-form-editor/` )->a( n = `target` v = `_blank` ).
@@ -46,8 +47,8 @@ CLASS z2ui5_cl_document_studio IMPLEMENTATION.
     row5->tag( `Link` )->a( n = `text` v = `Open installed app` )->a( n = `class` v = `sapUiSmallMarginBegin` )->a( n = `href` v = target( `text_editor` ) ).
     DATA(row6) = box->ele( `HBox` )->a( n = `class` v = `sapUiSmallMarginTop` ).
     row6->tag( `Link` )->a( n = `text` v = `HTML mail` )->a( n = `href` v = `https://abap-documents.github.io/app-textblock-editor/?frame=1` )->a( n = `target` v = `_blank` ).
-    row6->tag( `Link` )->a( n = `text` v = `Open installed app` )->a( n = `class` v = `sapUiSmallMarginBegin` )->a( n = `href` v = target( `text_editor` ) && `&frame=1` ).
-    box->tag( `Link` )->a( n = `text` v = `Browser workspace` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` ).
+    row6->tag( `Link` )->a( n = `text` v = `Open installed app` )->a( n = `class` v = `sapUiSmallMarginBegin` )->a( n = `href` v = |{ target( `text_editor` ) }&frame=1| ).
+    box->tag( `Link` )->a( n = `text` v = `Browser workspace` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
     client->view_display( view->stringify( ) ).
   ENDMETHOD.
 ENDCLASS.

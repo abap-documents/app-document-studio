@@ -406,6 +406,7 @@ async function revision(){
  localStorage.setItem(key,JSON.stringify([value,...saved()]));
 }
 async function openRevision(value){
+ if(!value)throw Error('Select a saved revision');
  const files=value.fileId?await storeFiles(value.fileId):[];
  load(value);attach(files||[]);
 }
@@ -492,7 +493,7 @@ function load(input){
 }
 
 el("load").onclick=action(()=>openRevision(saved()[el("versions").value]));
-el("copy").onclick=action(()=>{load(saved()[el("versions").value]);el("name").value+=" copy";refresh()});
+el("copy").onclick=action(async()=>{await openRevision(saved()[el("versions").value]);el("name").value+=" copy";refresh();remember()});
 el('save').onclick=action(async()=>{read();await revision();list();status("Saved locally")});
 el('remove').onclick=action(async()=>{const a=saved(),i=el("versions").value;if(i&&confirm("Delete selected revision?")){if(a[i].fileId)await storeFiles(a[i].fileId,null);a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
@@ -620,8 +621,8 @@ el("undo").onclick=()=>step(past,future);
 el("redo").onclick=()=>step(future,past);
 el("draft").onclick=action(()=>{const v=sessionStorage.getItem(draftKey);if(!v)throw Error("No draft");load(JSON.parse(v));remember()});
 el("design").onchange=()=>{brand=preset(el("design").value);refresh();remember()};
-el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f||f.size>160000)throw Error("Profile too large");brand=validate(JSON.parse(await f.text()));refresh();remember()});
-el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f||f.size>5000)throw Error("CSV too large");el("rows").value=(await f.text()).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
+el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f||f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
+el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f||f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await f.text()).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
 el("add").onclick=()=>{if(el("rows").value.split("\n").length<30){el("rows").value+="\nItem;1;0;19;C62";grid();refresh()}};
 function grid(){
  const values=el("rows").value.split("\n");

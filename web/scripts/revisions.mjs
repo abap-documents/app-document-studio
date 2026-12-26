@@ -31,6 +31,16 @@ try{
  assert.equal(await p.inputValue('#buyer'),'South GmbH');
  await p.click('#remove');
  await p.waitForFunction(()=>!document.querySelector('#versions option'));
+ await p.click('#load');
+ await p.getByText('Select a saved revision',{exact:true}).waitFor();
+ // A duplicate brings the attached files of the revision with it.
+ await p.setInputFiles('#originals',{name:'terms.txt',mimeType:'text/plain',buffer:Buffer.from('Terms')});
+ await p.click('#save');
+ await p.getByText('Saved locally').waitFor();
+ await p.click('#clearFiles');
+ await p.click('#copy');
+ await p.waitForFunction(()=>document.querySelector('#name').value.endsWith(' copy'));
+ assert.deepEqual(await p.evaluate(()=>Array.from(document.getElementById('originals').files,f=>f.name)),['terms.txt']);
  // A design file that holds no profile is named as that.
  await p.setInputFiles('#brandFile',{name:'brand.json',mimeType:'application/json',buffer:Buffer.from('null')});
  await p.getByText('Invalid brand profile',{exact:true}).waitFor({timeout:5000});

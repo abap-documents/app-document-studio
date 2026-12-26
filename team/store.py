@@ -8,6 +8,10 @@ class Rejected(Exception):
 def require(condition,status='400 Bad Request'):
     if not condition:raise Rejected(status)
 
+def refuse(constant):
+    # NaN and Infinity are not JSON; stored, they could not be sent back.
+    raise ValueError(constant)
+
 def workspace(path,roles,origin):
     with closing(sqlite3.connect(path)) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS revision(
@@ -28,7 +32,7 @@ def workspace(path,roles,origin):
             require(env.get('CONTENT_TYPE')=='application/json')
             size=int(env.get('CONTENT_LENGTH') or 0)
             require(0<size<=250000,'413 Content Too Large')
-            request=json.loads(env['wsgi.input'].read(size))
+            request=json.loads(env['wsgi.input'].read(size),parse_constant=refuse)
             require(isinstance(request,dict))
             name=request.get('name')
             rev=request.get('rev')
