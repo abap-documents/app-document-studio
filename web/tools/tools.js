@@ -12,7 +12,7 @@ try {
  snapshot=localStorage.getItem(key);
  if(snapshot) {
   const saved=JSON.parse(snapshot);
-  if(!Object.keys(state).every(k=>Array.isArray(saved[k])))throw Error();
+  if(!Object.keys(state).every(k=>Array.isArray(saved[k]))||saved.versions.some(v=>!v||typeof v!=="object"))throw Error();
   state=saved;
  }
 } catch {say("Local storage unavailable or invalid. Export each version before leaving.");}

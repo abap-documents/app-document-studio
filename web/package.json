@@ -1,7 +1,7 @@
 {
   "name": "app-document-studio-web",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "app-document-studio browser demo",
   "scripts": {
     "build": "cd .. && adoc-app-deps --web && cd web && webpack --mode production && node scripts/home.mjs && node scripts/business.mjs",

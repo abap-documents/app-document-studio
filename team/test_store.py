@@ -1,5 +1,7 @@
 from store import workspace
-import unittest,json,tempfile,io
+from contextlib import closing
+from unittest import mock
+import unittest,json,tempfile,io,sqlite3
 
 class Test(unittest.TestCase):
  def test_protocol(self):
@@ -27,6 +29,21 @@ class Test(unittest.TestCase):
         app=workspace(path,roles,host)
         self.assertEqual(send('c',3,'get'),project)
         send('b',3,'reject',403)
+
+ def test_busy(self):
+    # Another connection holds the database: the caller gets an answer, not a stack trace of the server.
+    with tempfile.TemporaryDirectory() as root:
+        path=root+'/orders.db'
+        app=workspace(path,{'a':'editor'},'https://studio.example.invalid')
+        connect=sqlite3.connect
+        with closing(connect(path,isolation_level=None)) as other,mock.patch('store.sqlite3.connect',lambda p,timeout:connect(p,timeout=0)):
+            other.execute('BEGIN IMMEDIATE')
+            data=json.dumps(dict(name='Sales',rev=0,action='submit')).encode()
+            env={'REMOTE_USER':'a','REQUEST_METHOD':'POST','CONTENT_TYPE':'application/json','CONTENT_LENGTH':str(len(data)),
+                'HTTP_X_ADOC':'studio','HTTP_ORIGIN':'https://studio.example.invalid','wsgi.input':io.BytesIO(data)}
+            seen=[]
+            app(env,lambda code,h:seen.append(code))
+            self.assertEqual(seen,['503 Service Unavailable'])
 
  def test_refusals(self):
     with tempfile.TemporaryDirectory() as root:

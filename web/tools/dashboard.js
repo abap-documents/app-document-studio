@@ -6,6 +6,7 @@
   try{
    stars=new Set(JSON.parse(localStorage.getItem('adoc.stars')||'[]'));
    saved=JSON.parse(localStorage.getItem('adoc.orders.1')||'[]');
+   if(!Array.isArray(saved)||saved.some(x=>!x))throw Error();
   }catch{root.textContent='Saved projects cannot be read from this browser.';return}
   for(const x of saved.filter(x=>[x.name,x.number,x.buyer].join(' ').toLowerCase().includes(input.value.toLowerCase())).sort((a,b)=>Number(stars.has(b.time))-Number(stars.has(a.time))).slice(0,40)){
    const a=document.createElement('a'),b=document.createElement('button'),row=document.createElement('p');

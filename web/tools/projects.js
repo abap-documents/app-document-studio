@@ -95,11 +95,12 @@ function read(){
  return x;
 }
 
-function gallery(id){
- el("message").replaceChildren(...catalog.filter(t=>(!el("group").value||t.group===el("group").value)&&[t.name,t.source,t.group].join(" ").toLowerCase().includes(el("search").value.toLowerCase())).map(t=>new Option(t.name,t.id)));
+// A search narrows the choice and never changes it: the selected message stays in the list.
+function gallery(id=el("message").value){
+ const found=catalog.filter(t=>(!el("group").value||t.group===el("group").value)&&[t.name,t.source,t.group].join(" ").toLowerCase().includes(el("search").value.toLowerCase()));
+ el("message").replaceChildren(...catalog.filter(t=>t.id===id||found.includes(t)).map(t=>new Option(t.name,t.id)));
  if(catalog.some(t=>t.id===id))el("message").value=id;
- el("cards").replaceChildren(...Array.from(el("message").options,option=>{
-   const t=catalog.find(t=>t.id===option.value);
+ el("cards").replaceChildren(...found.map(t=>{
    const button=document.createElement("button"),title=document.createElement("strong"),body=document.createElement("small");
    title.textContent=t.name;body.textContent=t.preview.split("\n").slice(1).join("\n");
    button.dataset.id=t.id;button.append(title,body);
@@ -127,6 +128,13 @@ function link(name,data){
 }
 const frame=document.querySelector("iframe");
 let expectedFiles;
+// a spreadsheet saves CSV in the code page of Windows unless it is told to use UTF-8
+const text=async file=>{
+ const data=await file.arrayBuffer(),[a,b]=new Uint8Array(data);
+ const mark=a===0xff&&b===0xfe?"utf-16le":a===0xfe&&b===0xff?"utf-16be":"";
+ if(mark)return new TextDecoder(mark).decode(data);
+ try{return new TextDecoder("utf-8",{fatal:true}).decode(data)}catch{return new TextDecoder("windows-1252").decode(data)}
+};
 const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
 el('checkCopies').onchange=action(async()=>{
  const baseline=expectedFiles;
@@ -135,7 +143,9 @@ el('checkCopies').onchange=action(async()=>{
  if(files.length>64||files.reduce((sum,f)=>sum+f.size,0)>64000000)throw Error('Maximum 64 files / 64 MB');
  const rows=[];
  for(const file of files){
-  const valid=await digest(await file.arrayBuffer())===baseline[file.name];
+  // a chosen file has no folder: native/document.pdf arrives as document.pdf
+  const sum=await digest(await file.arrayBuffer());
+  const valid=Object.keys(baseline).some(name=>name.split('/').at(-1)===file.name&&baseline[name]===sum);
   rows.push(file.name+' · '+(valid?'OK':'Changed or unknown'));
  }
  if(expectedFiles!==baseline)return;
@@ -168,7 +178,7 @@ el('rest').onclick=action(async()=>{
  el('apply').value='none';snapshots={};el('originals').value='';
  grid();display();list();refresh();remember();
 });
-el('originals').onchange=refresh;
+el('originals').onchange=()=>{refresh();remember()};
 const paths={QUOTE:['ORDER'],ORDER:['DELIVERY','INVOICE','PROFORMA'],PURCHASE:['DELIVERY','INVOICE'],DELIVERY:['INVOICE','RETURN'],INVOICE:['CREDIT','REMINDER'],REMINDER:['DUNNING'],PROFORMA:['INVOICE']};
 const covers={QUOTE:'quotation-ready',ORDER:'order-confirmed',DELIVERY:'packing-slip',RETURN:'return-authorized',PURCHASE:'purchase-order',CREDIT:'credit-memo',INVOICE:'invoice-cover',REMINDER:'payment-reminder',DUNNING:'payment-reminder'};
 const coverKind=id=>Object.keys(covers).find(k=>covers[k]===id);
@@ -341,7 +351,7 @@ el("generate").onclick=action(async()=>{
    manifest.files[path]=await digest(data);
  }
  archive['manifest.json']=strToU8(JSON.stringify(manifest,null,2));
- if(n===generation)expectedFiles=manifest.files;
+ if(n===generation)expectedFiles={...manifest.files,'manifest.json':await digest(archive['manifest.json'])};
  if(Object.keys(archive).length>64||Object.values(archive).reduce((s,v)=>s+v.length,0)>64000000)throw Error('Package exceeds 64 MB');
  if(n===generation)el("bundle").append(link(x.number+"-project.zip",zipSync(archive)));
 });
@@ -382,6 +392,9 @@ for(const [label,path,app] of [["HTML","textblock-editor/?frame=1","html_editor"
 }
 function attach(files){
  if(files.length>12||files.reduce((s,f)=>s+f.size,0)>25000000)throw Error('Maximum 12 files / 25 MB');
+ setFiles(files);remember();
+}
+function setFiles(files){
  const dt=new DataTransfer();
  for(const f of files)dt.items.add(f);
  el('originals').files=dt.files;refresh();
@@ -417,6 +430,8 @@ el('clearFiles').onclick=()=>attach([]);
 el('openZip').onchange=action(async()=>{
  const file=el('openZip').files[0];
  if(!file)return;
+ // without this, choosing the same file again fires no event and loads nothing
+ el('openZip').value='';
  if(file.size>65000000)throw Error('Choose a project ZIP under 65 MB');
  const seen=new Set();let sum=0;
  const zip=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:e=>{
@@ -438,10 +453,20 @@ el('openZip').onchange=action(async()=>{
  try{load(project);attach(files);remember();status('Project restored')}catch(e){load(old);attach(prior);throw e}
 });
 
-const saved=()=>JSON.parse(localStorage.getItem(key)||"[]");
+function saved(){
+ const raw=localStorage.getItem(key);let data;
+ try{data=JSON.parse(raw||"[]")}catch{}
+ if(!Array.isArray(data)||data.some(x=>!x||typeof x!=="object"))throw Error("The saved orders in this browser cannot be read. Export JSON to keep this order.");
+ return data;
+}
+// The revisions in the list. Another tab can add or delete one, so a position in the storage says nothing.
+let shown=[];
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const chosen=()=>shown[el("versions").value];
 function list(){
- const data=saved();
- el("versions").replaceChildren(...data.flatMap((x,i)=>JSON.stringify(x).toLowerCase().includes(el("filter").value.toLowerCase())?[new Option(x.name+" · "+x.time,i)]:[]));
+ shown=[];el("versions").replaceChildren();
+ shown=saved();
+ el("versions").replaceChildren(...shown.flatMap((x,i)=>JSON.stringify(x).toLowerCase().includes(el("filter").value.toLowerCase())?[new Option(x.name+" · "+x.time,i)]:[]));
  el("versions").selectedIndex=0;diff();
 }
 function migrate(x){
@@ -454,8 +479,7 @@ function migrate(x){
 }
 function diff(){
  const root=el("diff");root.replaceChildren();
- if(!el("versions").value)return;
- const old=saved()[el("versions").value];if(!old)return;
+ const old=chosen();if(!old)return;
  // A revision this page can no longer read is named here; the order on screen stays usable.
  let x;
  try{x=migrate(old)}catch(e){root.textContent="Saved revision cannot be read: "+e.message;return}
@@ -495,29 +519,45 @@ function load(input){
  trail=x.trail||[];snapshots=x.snapshots;brand=x.brand;grid();display();refresh();read();
 }
 
-el("load").onclick=action(()=>openRevision(saved()[el("versions").value]));
-el("copy").onclick=action(async()=>{await openRevision(saved()[el("versions").value]);el("name").value+=" copy";refresh();remember()});
+el("load").onclick=action(()=>openRevision(chosen()));
+el("copy").onclick=action(async()=>{await openRevision(chosen());el("name").value+=" copy";refresh();remember()});
 el('save').onclick=action(async()=>{read();await revision();list();status("Saved locally")});
-el('remove').onclick=action(async()=>{const a=saved(),i=el("versions").value;if(i&&confirm("Delete selected revision?")){if(a[i].fileId)await storeFiles(a[i].fileId,null);a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
+el('remove').onclick=action(async()=>{
+ const x=chosen();
+ if(!x||!confirm("Delete selected revision?"))return;
+ if(x.fileId)await storeFiles(x.fileId,null);
+ const all=saved(),at=all.findIndex(v=>same(v,x));
+ if(at>=0){all.splice(at,1);localStorage.setItem(key,JSON.stringify(all))}
+ list();
+});
+window.addEventListener("storage",event=>{
+ if(event.key===companies)profiles();
+ if(event.key!==key&&event.key!==null)return;
+ const x=chosen();
+ try{list()}catch(e){status(e.message)}
+ const at=shown.findIndex(v=>same(v,x));
+ if(at>=0){el("versions").value=String(at);diff()}
+});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
-el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;if(f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
+el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;el("import").value="";if(f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
 for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
 const draftKey="adoc.project.draft.2";
-let past=[],future=[],current="";
+// One step holds the order as text and the attached files with it.
+let past=[],future=[],current=null;
+const moment=()=>({order:JSON.stringify(get()),files:Array.from(el("originals").files)});
 function remember(){
- const now=JSON.stringify(get());
- if(now===current)return;
+ const next=moment(),now=next.order;
+ if(now===current?.order){current=next;return}
  if(current)past.push(current);
  if(past.length>30)past.shift();
- current=now;future=[];
+ current=next;future=[];
  try{sessionStorage.setItem(draftKey,now)}catch{status("Draft storage unavailable")}
 }
 function step(from,to){
  if(!from.length)return;
  to.push(current);current=from.pop();
- const x=JSON.parse(current);
- try{load(x)}catch(e){status(e.message)}
- sessionStorage.setItem(draftKey,current);
+ try{load(JSON.parse(current.order));setFiles(current.files)}catch(e){status(e.message)}
+ try{sessionStorage.setItem(draftKey,current.order)}catch{status("Draft storage unavailable")}
 }
 el('designPDF').onclick=action(async()=>{
  const x=read(),id=crypto.randomUUID();
@@ -588,7 +628,9 @@ el('archiveZip').onclick=action(async()=>{
 });
 const companies='adoc.companies';
 function profiles(){
- el('company').replaceChildren(new Option('Choose company',''),...Object.keys(JSON.parse(localStorage.getItem(companies)||'{}')).map(k=>new Option(k,k)));
+ // a browser that keeps no data, or damaged data, leaves the page usable without the saved profiles
+ let stored;try{stored=JSON.parse(localStorage.getItem(companies))}catch{}
+ el('company').replaceChildren(new Option('Choose company',''),...Object.keys(stored||{}).map(k=>new Option(k,k)));
 }
 el('storeBrand').onclick=action(()=>{
  const x=read(),data=JSON.parse(localStorage.getItem(companies)||'{}');
@@ -610,7 +652,7 @@ function startHistory(){
  window.addEventListener("beforeunload",event=>{
    if(checkpoint!==JSON.stringify(get())&&!leaving){event.preventDefault();event.returnValue=""}
  });
- current=JSON.stringify(get());
+ current=moment();
  document.addEventListener("input",e=>{if(e.target.type!=="file"&&!["filter","search"].includes(e.target.id))remember()});
  document.addEventListener("click",e=>{if(["load","copy","discard","add"].includes(e.target.id)||e.target.closest("#cards"))remember()});
  document.addEventListener("keydown",e=>{
@@ -624,8 +666,8 @@ el("undo").onclick=()=>step(past,future);
 el("redo").onclick=()=>step(future,past);
 el("draft").onclick=action(()=>{const v=sessionStorage.getItem(draftKey);if(!v)throw Error("No draft");load(JSON.parse(v));remember()});
 el("design").onchange=()=>{brand=preset(el("design").value);refresh();remember()};
-el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f)return;if(f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
-el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await f.text()).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
+el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f)return;el("brandFile").value="";if(f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
+el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;el("csv").value="";if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await text(f)).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
 el("add").onclick=()=>{if(el("rows").value.split("\n").length<30){el("rows").value+="\nItem;1;0;19;C62";grid();refresh()}};
 function grid(){
  const values=el("rows").value.split("\n");
