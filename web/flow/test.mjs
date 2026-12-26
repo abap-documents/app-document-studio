@@ -13,3 +13,9 @@ assert.equal(replay(log).due,58);
 assert.throws(()=>replay([...log,log[0]]));
 assert.throws(()=>replay([...log,{id:'X',kind:'INVOICE',lines:[line('B',1)]}]));
 assert.throws(()=>replay([...log,{id:'X',kind:'PAYMENT',source:'I',amount:999}]));
+// An item free of charge is delivered and billed with the others.
+const free=replay([{id:'O',kind:'ORDER',lines:[{key:'1',qty:3000,value:100},{key:'2',qty:1000,value:0}]},
+ {id:'D',kind:'DELIVERY',lines:[line('O',3000),{...line('O',1000,'2'),position:'2'}]},
+ {id:'I',kind:'INVOICE',lines:[line('D',3000),{...line('D',1000,'2'),position:'2'}]}]);
+assert.equal(free.due,100);assert.equal(free.rows[2].lines.get('2').value,0);
+assert.throws(()=>replay([{id:'O',kind:'ORDER',lines:[{key:'1',qty:1000,value:-1}]}]));

@@ -33,5 +33,11 @@ try{
  await p.waitForFunction(()=>document.querySelector('#rows').value.startsWith('Motor;4;18.05;'));
  await p.fill('#nextNumber','D-2');await p.click('#rest');await p.waitForFunction(()=>document.querySelector('#rows').value.startsWith('Motor;6;18.05;'));
  await p.fill('#rows','Motor;7;20');await p.click('#generate');assert.match(await p.innerText('#status'),/delivery quantity/);
+ // An order with an item free of charge opens in the document flow.
+ await p.goto('http://127.0.0.1:'+server.address().port+'/app-document-studio/projects.html');
+ await p.waitForSelector('#lines input');
+ await p.fill('#rows','Motor;3;33.33\nSample;1;0');await p.selectOption('#kind','ORDER');
+ await p.click('#ledger');await p.waitForURL('**/flow.html');
+ await p.getByText('Sample × 1 · 0.00 EUR',{exact:false}).waitFor();
  console.log('Settlement, native files, design proof and residual quantities OK');
 }catch(e){console.error(await p.innerText('#status'));throw e}finally{await b.close();server.close()}
