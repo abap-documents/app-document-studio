@@ -7,4 +7,4 @@ permissions:
   contents: read
 jobs:
   checks:
-    uses: abap-documents/.github/.github/workflows/app-checks.yml@9ad142be677c751191aa5d1e95dd9fe6e8df6adc
+    uses: abap-documents/.github/.github/workflows/app-checks.yml@5739bf86f9151341c3d31135953204a65b6f93a1

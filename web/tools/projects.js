@@ -21,10 +21,12 @@ function display(){
 el("snapshots").onchange=viewSnapshot;
 el("discard").onclick=()=>{el("apply").value="none";refresh();delete snapshots[el("snapshots").value];display();diff()};
 el("restore").onclick=()=>el("editors").querySelector('[data-app="'+el("snapshots").value+'"]')?.dispatchEvent(new CustomEvent("restore"));
+// a reminder asks for the money of its invoice, under the reference of that invoice
+const payRef=x=>['REMINDER','DUNNING'].includes(x.kind)&&x.previousInvoice||x.number;
 function example(x){
  const str=v=>"'"+String(v).replace(/[\r\n]/g," ").replaceAll("'","''")+"'";
  const lines=[code(x.brand),"DATA(base) = zabapdoc_cl_adoc_einv_demo=>invoice( ).","DATA(doc) = zabapdoc_cl_adoc_business=>from_invoice( base ).","CLEAR: doc-items, doc-adjustments."];
- for(const [field,value] of Object.entries({number:x.number,kind:x.kind,currency:x.currency,issued:x.issued.replaceAll("-",""),due:x.due.replaceAll("-",""),reference:x.reference,buyer_order:x.buyerOrder,sales_order:x.salesOrder,shipment:x.shipment,rounding:(x.rounding/100).toFixed(2),"seller-name":x.seller,"buyer-name":x.buyer,"buyer-address-line1":x.address,"shipping-date":x.issued.replaceAll("-",""),"payment-terms":x.terms,"payment-remittance":x.number})){
+ for(const [field,value] of Object.entries({number:x.number,kind:x.kind,currency:x.currency,issued:x.issued.replaceAll("-",""),due:x.due.replaceAll("-",""),reference:x.reference,buyer_order:x.buyerOrder,sales_order:x.salesOrder,shipment:x.shipment,rounding:(x.rounding/100).toFixed(2),"seller-name":x.seller,"buyer-name":x.buyer,"buyer-address-line1":x.address,"shipping-date":x.issued.replaceAll("-",""),"payment-terms":x.terms,"payment-remittance":payRef(x)})){
   lines.push("doc-"+field+" = "+str(value)+".");
  }
  x.items.forEach(([name,q,p,t,u],i)=>lines.push("APPEND VALUE #( id = '"+(i+1)+"' seller_item_id = 'P"+(i+1)+"' name = "+str(name)+"\n  quantity = "+str(q)+" unit = "+str(u)+" net_price = "+str(p)+" vat_category = '"+(t?"S":"Z")+"' vat_rate = "+str(t)+" ) TO doc-items."));
