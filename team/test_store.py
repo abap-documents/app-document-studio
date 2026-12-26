@@ -52,6 +52,8 @@ class Test(unittest.TestCase):
         call('a',{**save,'project':{**project,'number':'4 2'}},400)
         # NaN is accepted by json.loads, but could not be sent back to the editor.
         call('a',{**save,'project':{**project,'snapshots':float('nan')}},400)
+        # 1e999 is JSON, but becomes Infinity: the revision was stored and could not be opened.
+        call('a',json.dumps({**save,'project':{**project,'total':0}}).replace('"total": 0','"total": 1e999').encode(),400)
         self.assertEqual(call('c',b'',200,REQUEST_METHOD='GET')['history'],[])
         call('a',save,200)
         call('b',dict(name='Sales',rev=1,action='approve'),403)

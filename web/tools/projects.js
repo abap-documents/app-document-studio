@@ -414,7 +414,8 @@ el('pricing').onchange=refresh;
 el('clearFiles').onclick=()=>attach([]);
 el('openZip').onchange=action(async()=>{
  const file=el('openZip').files[0];
- if(!file||file.size>65000000)throw Error('Choose a project ZIP under 65 MB');
+ if(!file)return;
+ if(file.size>65000000)throw Error('Choose a project ZIP under 65 MB');
  const seen=new Set();let sum=0;
  const zip=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:e=>{
   sum+=e.originalSize;
@@ -497,7 +498,7 @@ el("copy").onclick=action(async()=>{await openRevision(saved()[el("versions").va
 el('save').onclick=action(async()=>{read();await revision();list();status("Saved locally")});
 el('remove').onclick=action(async()=>{const a=saved(),i=el("versions").value;if(i&&confirm("Delete selected revision?")){if(a[i].fileId)await storeFiles(a[i].fileId,null);a.splice(Number(i),1);localStorage.setItem(key,JSON.stringify(a));list()}});
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
-el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f||f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
+el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;if(f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
 for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
 const draftKey="adoc.project.draft.2";
 let past=[],future=[],current="";
@@ -621,8 +622,8 @@ el("undo").onclick=()=>step(past,future);
 el("redo").onclick=()=>step(future,past);
 el("draft").onclick=action(()=>{const v=sessionStorage.getItem(draftKey);if(!v)throw Error("No draft");load(JSON.parse(v));remember()});
 el("design").onchange=()=>{brand=preset(el("design").value);refresh();remember()};
-el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f||f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
-el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f||f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await f.text()).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
+el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f)return;if(f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
+el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await f.text()).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
 el("add").onclick=()=>{if(el("rows").value.split("\n").length<30){el("rows").value+="\nItem;1;0;19;C62";grid();refresh()}};
 function grid(){
  const values=el("rows").value.split("\n");
