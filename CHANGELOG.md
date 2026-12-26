@@ -12,6 +12,8 @@ A design file or company profile that holds no profile - a JSON file with `null`
 
 An order with an item free of charge opens in the document flow. "Save and review flow" and the import of a ledger refused a line with the price 0 with "Invalid or excessive allocation". A rounding difference of the import goes to the last item that has a price.
 
+Built with abap-business-documents 0.7.0, abap-layout 0.3.0 and app-document-archive 0.2.0: `&` and `<` in a name are right in the Word document, lines of the PDF break between words, and a line break shows in the HTML.
+
 ## 0.8.2
 
 HTML opens the Text Block Editor with its email frame: app-html-editor is part of app-textblock-editor from its 0.6.0. The project keeps its HTML snapshot next to the Text snapshot, and a returned file is still named message.html. The link for an installed system is `?app_start=z2ui5_cl_text_editor&frame=1`.
