@@ -9,4 +9,4 @@ jobs:
   compatibility:
     permissions:
       contents: write
-    uses: abap-documents/.github/.github/workflows/app-compatibility.yml@39c8101dc4be5e090506341885537434a9afbc19
+    uses: abap-documents/.github/.github/workflows/app-compatibility.yml@5739bf86f9151341c3d31135953204a65b6f93a1

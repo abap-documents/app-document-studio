@@ -12,7 +12,7 @@ export async function make(x){
  d.seller.get().name.set(x.seller);
  d.buyer.get().name.set(x.buyer);
  d.number.set(x.number);
- d.payment.get().remittance.set(x.number);
+ d.payment.get().remittance.set(['REMINDER','DUNNING'].includes(x.kind)&&x.previousInvoice||x.number);
  for(const [field,value] of [['issue_date',x.issued],['due_date',x.due]])if(value)d[field].set(value.replaceAll('-',''));
  if(x.issued)d.delivery.get().date.set(x.issued.replaceAll('-',''));
  d.order_ref.set(x.buyerOrder??x.reference??'');

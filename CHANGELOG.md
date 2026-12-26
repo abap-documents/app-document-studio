@@ -24,6 +24,8 @@ Closing a file dialog without a choice leaves the order page as it is. It showed
 
 abaplint 2.120.154 with every rule that fits the source.
 
+A reminder and a payment demand carry the payment reference of their invoice; the ABAP example of the ZIP named their own number.
+
 ## 0.8.2
 
 HTML opens the Text Block Editor with its email frame: app-html-editor is part of app-textblock-editor from its 0.6.0. The project keeps its HTML snapshot next to the Text snapshot, and a returned file is still named message.html. The link for an installed system is `?app_start=z2ui5_cl_text_editor&frame=1`.

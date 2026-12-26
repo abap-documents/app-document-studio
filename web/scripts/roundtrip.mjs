@@ -40,6 +40,9 @@ try{
  await p.fill('#nextNumber','D4');await p.click('#rest');await next('INVOICE','I4');
  const rounded=JSON.parse(strFromU8((await bundle())['checks.json']));
  assert.equal(rounded.rounding,-0.01);assert.equal(rounded.total,0.03);
+ // A reminder is paid under the reference of its invoice.
+ await next('REMINDER','M1');
+ assert.match(strFromU8((await bundle())['example.abap']),/doc-payment-remittance = 'I4'\./);
  const legacy=JSON.parse(strFromU8(z['order.json']));
  legacy.schema=1;delete legacy.pricing;delete legacy.trail;delete legacy.brand;delete legacy.snapshots;
  legacy.buyer='Łódź 東京';legacy.number='MIG-1';
