@@ -42,7 +42,7 @@ await build({
   }}]
 });
 
-const profile=source('app-branding-editor','437ecd61804230a9038746d2b42a93013922270b');
+const profile=source('app-branding-editor','4d25ad1621af8a668fb794f94e43a265bc9393df');
 fs.copyFileSync(profile+'/web/profile.mjs','build/profile.js');
 await build({stdin:{contents:'export {zipSync,strToU8,unzipSync,strFromU8} from "fflate"',resolveDir:process.cwd()},bundle:true,format:'esm',outfile:'build/archive.js'});
 const licenses=[profile+'/LICENSE',biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];
@@ -53,7 +53,7 @@ for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap
 for(const name of ['buffer','base64-js','ieee754','fflate']) licenses.push('node_modules/'+name+'/LICENSE');
 fs.writeFileSync('build/business-notices.txt',licenses.map(f=>f+'\n'+fs.readFileSync(f,'utf8')).join('\n\n'));
 
-const layout=source('abap-layout','b2f5b01e4c9d36b6464186e59f617dcbeb03fb4f');
+const layout=source('abap-layout','373e545718f4f8ab07c8d346079aa39d8322e535');
 if(process.env.LOCAL_TEST!=='1')run('npm',['ci'],{cwd:layout,stdio:'inherit'});
 await build({entryPoints:[layout+'/layout.mjs'],bundle:true,format:'esm',outfile:'build/layout.js',minify:true});
 for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.startsWith('.')).map(n=>layout+'/node_modules/'+n)]){
@@ -61,7 +61,7 @@ for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.
 }
 
 fs.cpSync(layout+'/fonts','build/fonts',{recursive:true});
-const vault=source('app-document-archive','75f0c0422813ed65049a0df4dbef96c6c9f27b94');
+const vault=source('app-document-archive','761af06193ec480dfe9ca6a61c09a9fa6878525b');
 fs.copyFileSync('flow/flow.mjs','build/flow-engine.js');
 fs.copyFileSync(vault+'/web/vault.mjs','build/vault.js');
 for(const dep of [vault])fs.appendFileSync('build/business-notices.txt',fs.readFileSync(dep+'/LICENSE'));
