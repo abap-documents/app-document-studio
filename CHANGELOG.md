@@ -1,5 +1,27 @@
 # Changes
 
+## 0.9.1
+
+Delete revision, Load and Duplicate use the revision that is selected. With the project page open in two tabs, a revision saved in one tab moved the entries of the other: Delete there removed the newly saved order instead of the selected one. The list now follows the other tab as well.
+
+The project page works in a browser that blocks storage and with damaged data in it. Generate, Save and Export stayed disabled, although only saving needs the storage. Saved orders that cannot be read are named as that and are not overwritten; the start page no longer loses its library or its project list over a damaged entry.
+
+A search for a template no longer changes the message of the order. Typing into the search field selected the first match, and clearing it the first template of all.
+
+A link to the project page can name the document with `kind`, for example `projects.html?template=payment-reminder&kind=DUNNING`. The value was ignored, so a link to a payment demand opened a payment reminder, which has the same message. An unknown value is ignored.
+
+Undo and Redo keep the attached files; the files were dropped with every step and missing in the next ZIP.
+
+"Compare exported copies" finds the files that lie in a folder of the ZIP, such as `native/document.docx`, and `manifest.json`. They were always reported as "Changed or unknown".
+
+A CSV file saved in the Windows code page, as Excel does by default, keeps its umlauts. The same CSV, JSON, design or ZIP file can be chosen twice in a row.
+
+The team server answers "503 Service Unavailable" when another process holds the database for longer than ten seconds; the request ended in an unhandled error.
+
+The document history and the two navigation areas of the start page have names a screen reader can announce.
+
+Built with abap-business-documents 0.7.1, templates 0.8.1, abap-layout 0.3.1, app-document-archive 0.2.1 and app-branding-editor 0.1.2.
+
 ## 0.9.0
 
 English only. The German button of the order project page and its translation table are removed, and so is the German print form: a project ZIP holds `form-en.html` and no `form-de.html`, and the proof sheet has English captions. The print forms come from templates after its English-only change, where `form(order, theme)` takes no language. In the text block library the second text is an optional translation in any language instead of a required German text; its placeholders are compared with the English text when it is filled, and it exports as `translation.txt`. A version saved earlier keeps its second text.

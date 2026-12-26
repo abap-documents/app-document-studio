@@ -78,6 +78,8 @@ def workspace(path,roles,origin):
     def app(env,start):
         try:result=handle(env);status='200 OK'
         except Rejected as e:status=str(e);result={'error':status}
+        # another request, or a backup, holds the database for longer than the timeout
+        except sqlite3.OperationalError:status='503 Service Unavailable';result={'error':status}
         except (ValueError,TypeError,OverflowError,RecursionError):status='400 Bad Request';result={'error':status}
         start(status,[('Content-Type','application/json'),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff')])
         return [json.dumps(result,allow_nan=False).encode()]
