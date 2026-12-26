@@ -86,7 +86,7 @@ $('record').onclick=run(async()=>{
 });
 $('print').onclick=()=>window.print();
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)]));a.download='ledger.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$('import').onchange=run(async()=>{const f=$('import').files[0];if(f.size>1000000)throw Error('Maximum 1 MB');create(JSON.parse(await f.text()))});
+$('import').onchange=run(async()=>{const f=$('import').files[0];if(!f)return;if(f.size>1000000)throw Error('Maximum 1 MB');create(JSON.parse(await f.text()))});
 run(()=>{
  const raw=sessionStorage.getItem('adoc.flow.input');sessionStorage.removeItem('adoc.flow.input');
  if(raw){

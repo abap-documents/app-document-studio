@@ -47,7 +47,7 @@ const links=[...document.querySelectorAll("nav a")];
 el("recent").append("Recently opened ");
 for(const i of state.recent){
  const link=links[i]?.cloneNode(true);
- if(link){link.className="";link.querySelector("small").remove();el("recent").append(link,"  ")}
+ if(link){link.className="";link.querySelector("small")?.remove();el("recent").append(link,"  ")}
 }
 document.querySelectorAll("nav a,#recent a").forEach(a=>a.onclick=()=>{
  const i=links.findIndex(x=>x.href===a.href);
@@ -95,7 +95,7 @@ el("append").onclick=()=>{
  check();
 };
 el("file").onchange=async e=>{
- const file=e.target.files[0];if(!file||file.size>500000)return say("Choose a file up to 500 KB.");
+ const file=e.target.files[0];if(!file)return;if(file.size>500000)return say("Choose a file up to 500 KB.");
  try{const t=await file.text();if(file.name.endsWith(".txt")){el("en").value=t;check()}else load(JSON.parse(t))}
  catch{say("Invalid file")}
 };

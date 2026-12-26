@@ -5,7 +5,7 @@ export function replay(events){
  const get=id=>{if(!docs.has(id))throw Error('Unknown source '+id);return docs.get(id)};
  const check=(v,limit)=>{if(!Number.isSafeInteger(v)||v<=0||v>limit)throw Error('Invalid or excessive allocation')};
  for(const e of events){
-  if(!/^[A-Za-z0-9._-]{1,48}$/.test(e.id)||docs.has(e.id))throw Error('Use a unique document ID');
+  if(typeof e.id!=='string'||!/^[A-Za-z0-9._-]{1,48}$/.test(e.id)||docs.has(e.id))throw Error('Use a unique document ID');
   const doc={...e,lines:new Map(),due:0,credited:0,paid:0};
   const link=id=>{edges.push([id,e.id]);return get(id)};
   if(['ORDER','DELIVERY','INVOICE','FINAL','RETURN'].includes(e.kind)){

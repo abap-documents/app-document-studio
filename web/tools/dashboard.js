@@ -2,8 +2,11 @@
  const input=document.getElementById('projectSearch'),root=document.getElementById('projects');
  function list(){
   root.replaceChildren();
-  const stars=new Set(JSON.parse(localStorage.getItem('adoc.stars')||'[]'));
-  const saved=JSON.parse(localStorage.getItem('adoc.orders.1')||'[]');
+  let stars,saved;
+  try{
+   stars=new Set(JSON.parse(localStorage.getItem('adoc.stars')||'[]'));
+   saved=JSON.parse(localStorage.getItem('adoc.orders.1')||'[]');
+  }catch{root.textContent='Saved projects cannot be read from this browser.';return}
   for(const x of saved.filter(x=>[x.name,x.number,x.buyer].join(' ').toLowerCase().includes(input.value.toLowerCase())).sort((a,b)=>Number(stars.has(b.time))-Number(stars.has(a.time))).slice(0,40)){
    const a=document.createElement('a'),b=document.createElement('button'),row=document.createElement('p');
    a.textContent=[x.name,x.number,x.buyer,x.time].join(' · ');a.href='projects.html?revision='+encodeURIComponent(x.time);
