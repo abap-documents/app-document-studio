@@ -20,6 +20,8 @@ The team server answers "503 Service Unavailable" when another process holds the
 
 The document history and the two navigation areas of the start page have names a screen reader can announce.
 
+Built with abap-business-documents 0.7.1, templates 0.8.1, abap-layout 0.3.1, app-document-archive 0.2.1 and app-branding-editor 0.1.2.
+
 ## 0.9.0
 
 English only. The German button of the order project page and its translation table are removed, and so is the German print form: a project ZIP holds `form-en.html` and no `form-de.html`, and the proof sheet has English captions. The print forms come from templates after its English-only change, where `form(order, theme)` takes no language. In the text block library the second text is an optional translation in any language instead of a required German text; its placeholders are compared with the English text when it is filled, and it exports as `translation.txt`. A version saved earlier keeps its second text.

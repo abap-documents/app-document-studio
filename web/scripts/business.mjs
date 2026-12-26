@@ -12,8 +12,8 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','7a618ace1f98b8d403f7037e68d4f251d3ec7dfc');
-const tpl=source('templates','0167fd48bbab747eac9b7d5f0080c60f2927f058');
+const biz=source('abap-business-documents','e193a54891c73791f62e4762e05d0add972de5e9');
+const tpl=source('templates','36211e48a26ad4e0c8cb08e41702cb1690b137b1');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
 fs.copyFileSync(tpl+'/forms.mjs','build/forms.mjs');
@@ -42,7 +42,7 @@ await build({
   }}]
 });
 
-const profile=source('app-branding-editor','4d25ad1621af8a668fb794f94e43a265bc9393df');
+const profile=source('app-branding-editor','41c5c7766994695021eb591db04895af23f3a01a');
 fs.copyFileSync(profile+'/web/profile.mjs','build/profile.js');
 await build({stdin:{contents:'export {zipSync,strToU8,unzipSync,strFromU8} from "fflate"',resolveDir:process.cwd()},bundle:true,format:'esm',outfile:'build/archive.js'});
 const licenses=[profile+'/LICENSE',biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];
@@ -53,7 +53,7 @@ for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap
 for(const name of ['buffer','base64-js','ieee754','fflate']) licenses.push('node_modules/'+name+'/LICENSE');
 fs.writeFileSync('build/business-notices.txt',licenses.map(f=>f+'\n'+fs.readFileSync(f,'utf8')).join('\n\n'));
 
-const layout=source('abap-layout','373e545718f4f8ab07c8d346079aa39d8322e535');
+const layout=source('abap-layout','a307e530827d75e26b19afd2f7c28c448dd90a0c');
 if(process.env.LOCAL_TEST!=='1')run('npm',['ci'],{cwd:layout,stdio:'inherit'});
 await build({entryPoints:[layout+'/layout.mjs'],bundle:true,format:'esm',outfile:'build/layout.js',minify:true});
 for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.startsWith('.')).map(n=>layout+'/node_modules/'+n)]){
@@ -61,7 +61,7 @@ for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.
 }
 
 fs.cpSync(layout+'/fonts','build/fonts',{recursive:true});
-const vault=source('app-document-archive','761af06193ec480dfe9ca6a61c09a9fa6878525b');
+const vault=source('app-document-archive','1d14321ba1c99a5e81881dc4a2326f69f7d3ffcf');
 fs.copyFileSync('flow/flow.mjs','build/flow-engine.js');
 fs.copyFileSync(vault+'/web/vault.mjs','build/vault.js');
 for(const dep of [vault])fs.appendFileSync('build/business-notices.txt',fs.readFileSync(dep+'/LICENSE'));
