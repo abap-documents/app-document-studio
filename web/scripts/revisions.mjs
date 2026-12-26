@@ -92,6 +92,13 @@ try{
  await p.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError')}}));
  await p.reload();await ready();
  await p.click('#generate');await p.waitForSelector('#bundle a');
+ // A link names the document: the payment demand has the same message as the reminder.
+ const page=p.url().split('?')[0];
+ for(const [query,kind,cover] of [['?template=payment-reminder&kind=DUNNING','DUNNING','payment-reminder'],['?kind=DUNNING','DUNNING','payment-reminder'],
+  ['?template=payment-reminder','REMINDER','payment-reminder'],['?template=payment-reminder&kind=%3Cb%3E','REMINDER','payment-reminder'],['?kind=dunning','INVOICE','invoice-cover']]){
+  await p.goto(page+query);await ready();
+  assert.deepEqual([await p.inputValue('#kind'),await p.inputValue('#message'),await p.innerText('#warning')],[kind,cover,''],query);
+ }
  assert.deepEqual(errors,[]);
  console.log('An unreadable saved revision is named and leaves the order usable');
 }catch(e){console.error(await p.innerText('#status'),errors);throw e}finally{await b.close();server.close()}

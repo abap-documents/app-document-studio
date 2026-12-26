@@ -8,6 +8,8 @@ The project page works in a browser that blocks storage and with damaged data in
 
 A search for a template no longer changes the message of the order. Typing into the search field selected the first match, and clearing it the first template of all.
 
+A link to the project page can name the document with `kind`, for example `projects.html?template=payment-reminder&kind=DUNNING`. The value was ignored, so a link to a payment demand opened a payment reminder, which has the same message. An unknown value is ignored.
+
 Undo and Redo keep the attached files; the files were dropped with every step and missing in the next ZIP.
 
 "Compare exported copies" finds the files that lie in a folder of the ZIP, such as `native/document.docx`, and `manifest.json`. They were always reported as "Changed or unknown".

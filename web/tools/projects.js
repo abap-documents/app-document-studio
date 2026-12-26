@@ -733,8 +733,11 @@ if(location.hostname!=="abap-documents.github.io"){
  });
 }
 
+// A link may name the document as well: reminder and demand share one message.
+const asked=new URLSearchParams(location.search).get('kind'),known=Array.from(el('kind').options).some(o=>o.value===asked);
+if(known)el('kind').value=asked;
 if(location.search.includes('template=')){
- const k=coverKind(el('message').value);if(k)el('kind').value=k;
+ const k=coverKind(el('message').value);if(k&&!known)el('kind').value=k;
 }else selectCover();
 grid();display();refresh();action(list)();
 try{
