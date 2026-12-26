@@ -44,6 +44,12 @@ try{
  // A design file that holds no profile is named as that.
  await p.setInputFiles('#brandFile',{name:'brand.json',mimeType:'application/json',buffer:Buffer.from('null')});
  await p.getByText('Invalid brand profile',{exact:true}).waitFor({timeout:5000});
+ // A dialog closed without a choice changes nothing, also not the status line.
+ await p.click('#save');
+ await p.getByText('Saved locally').waitFor();
+ for(const id of ['#brandFile','#import','#csv','#openZip'])await p.locator(id).evaluate(input=>{input.value='';input.dispatchEvent(new Event('change',{bubbles:true}))});
+ await p.waitForTimeout(200);
+ assert.match(await p.innerText('#status'),/Saved locally/);
  assert.deepEqual(errors,[]);
  console.log('An unreadable saved revision is named and leaves the order usable');
 }catch(e){console.error(await p.innerText('#status'),errors);throw e}finally{await b.close();server.close()}

@@ -18,7 +18,9 @@ Studio opened with only part of its page after Compare, Archive or Output queue 
 
 Duplicate keeps the original files attached to the revision. Load and Duplicate without a saved revision say "Select a saved revision". Unreadable saved projects on the start page are reported instead of leaving the list empty, and a CSV or design file that is too large is refused with the size allowed.
 
-A ledger with an event without an ID is refused. The team server refuses NaN and Infinity in a project: it stored them and could not send the revision back.
+A ledger with an event without an ID is refused. The team server refuses NaN and Infinity in a project: it stored them and could not send the revision back. A number too large for a float, such as 1e999, is refused for the same reason.
+
+Closing a file dialog without a choice leaves the order page as it is. It showed an error such as "Choose JSON under 250 KB".
 
 abaplint 2.120.154 with every rule that fits the source.
 

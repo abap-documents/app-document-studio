@@ -1,5 +1,5 @@
 """WSGI endpoint for one private workspace. Authentication belongs to the hosting server."""
-import json,re,sqlite3
+import json,math,re,sqlite3
 from contextlib import closing
 
 class Rejected(Exception):
@@ -11,6 +11,12 @@ def require(condition,status='400 Bad Request'):
 def refuse(constant):
     # NaN and Infinity are not JSON; stored, they could not be sent back.
     raise ValueError(constant)
+
+def finite(text):
+    # 1e999 is JSON, but Python reads it as Infinity.
+    number=float(text)
+    if not math.isfinite(number):raise ValueError(text)
+    return number
 
 def workspace(path,roles,origin):
     with closing(sqlite3.connect(path)) as db:
@@ -32,7 +38,7 @@ def workspace(path,roles,origin):
             require(env.get('CONTENT_TYPE')=='application/json')
             size=int(env.get('CONTENT_LENGTH') or 0)
             require(0<size<=250000,'413 Content Too Large')
-            request=json.loads(env['wsgi.input'].read(size),parse_constant=refuse)
+            request=json.loads(env['wsgi.input'].read(size),parse_constant=refuse,parse_float=finite)
             require(isinstance(request,dict))
             name=request.get('name')
             rev=request.get('rev')
