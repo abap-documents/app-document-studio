@@ -4,13 +4,18 @@ import {zipSync,strToU8,unzipSync,strFromU8} from './archive.js';
 (async()=>{
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=t;
-const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
+// the browser names a full storage in its own words
+const reason=e=>e?.name==="QuotaExceededError"?"The storage of this browser is full. Export JSON or generate the project ZIP to keep this order, then delete saved revisions.":
+ e instanceof TypeError&&/dynamically imported module|module script/i.test(e.message)?"The generator could not be loaded. Check the connection and try again.":e?.message||"The browser refused to store the files.";
+const action=fn=>async event=>{try{await fn(event)}catch(e){status(reason(e))}};
 const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote","tiers","paid","credits"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
 let trail=[],leaving=false,snapshots={},brand=preset("Modern");
 const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
 for(const name of Object.keys(themes))el("design").add(new Option(name,name));
 const get=()=>({pricing:el("pricing").value,...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,trail,schema:2});
+// The limits of an order count its data. The indented file this page writes can have twice that size and more.
+const projectLimit=1000000;
 const names={html_editor:"HTML",text_editor:"Text",docx_editor:"Word",chart_editor:"Chart",label_editor:"Label",einv_viewer:"Invoice"};
 const viewSnapshot=()=>{el("detail").textContent=JSON.stringify(snapshots[el("snapshots").value],null,2)||""};
 function display(){
@@ -129,6 +134,13 @@ function link(name,data){
 const frame=document.querySelector("iframe");
 let expectedFiles;
 // a spreadsheet saves CSV in the code page of Windows unless it is told to use UTF-8
+// A spreadsheet separates by semicolons where the comma is the decimal sign, quotes cells and fills up empty columns.
+const csvRows=csv=>csv.trim().split(/\r?\n/).map((line,i)=>{
+ const cells=Array.from((';'+line).matchAll(/;\s*(?:"((?:[^"]|"")*)"\s*(?=;|$)|([^;]*))/g),([,quoted,plain])=>(quoted?.replaceAll('""','"')??plain).trim());
+ if(cells.some(c=>c.includes(';')))throw Error('Line '+(i+1)+' of the CSV file: remove the semicolon from the item name');
+ while(cells.length>3&&!cells.at(-1))cells.pop();
+ return cells.map((c,n)=>n&&/^(\d+|\d{1,3}(\.\d{3})+),\d+$/.test(c)?c.replaceAll('.','').replace(',','.'):c).join(';');
+}).join('\n').replace(/^item;quantity;price[^\n]*\n/i,'');
 const text=async file=>{
  const data=await file.arrayBuffer(),[a,b]=new Uint8Array(data);
  const mark=a===0xff&&b===0xfe?"utf-16le":a===0xfe&&b===0xff?"utf-16be":"";
@@ -281,7 +293,7 @@ function refresh(){
  el("brandBar").textContent=brand.header+" · "+brand.name;
  if(brand.logo){const img=new Image();img.src=brand.logo;el("brandBar").prepend(img)}
  el("balance").textContent="";
- try{const x=read();el("balance").textContent="Net "+(x.net/100).toFixed(2)+" · VAT "+((x.gross-x.net)/100).toFixed(2)+" · Total "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
+ try{const x=read();el("balance").textContent="Net "+(x.net/100).toFixed(2)+" · VAT "+((x.gross-x.net-x.rounding)/100).toFixed(2)+(x.rounding?" · Rounding "+(x.rounding/100).toFixed(2):"")+" · Total "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
  try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=e.message}
  diff();
 }
@@ -418,7 +430,12 @@ async function revision(){
   value.fileId=crypto.randomUUID();
   await storeFiles(value.fileId,Array.from(el('originals').files));
  }
- localStorage.setItem(key,JSON.stringify([value,...saved()]));
+ try{localStorage.setItem(key,JSON.stringify([value,...saved()]))}
+ catch(e){
+  // without the revision nothing leads to its files
+  if(value.fileId)await storeFiles(value.fileId,null);
+  throw e;
+ }
 }
 async function openRevision(value){
  if(!value)throw Error('Select a saved revision');
@@ -439,7 +456,7 @@ el('openZip').onchange=action(async()=>{
   if(seen.has(e.name)||seen.size>=64||sum>64000000||!/^([\w.-]+\/)?[\w.-]+$/.test(e.name)||e.name.split('/').includes('..'))throw Error('Invalid archive entry');
   seen.add(e.name);return true;
  }});
- if(!zip['order.json']||zip['order.json'].length>250000||!zip['manifest.json']||zip['manifest.json'].length>100000)throw Error('Missing project manifest');
+ if(!zip['order.json']||zip['order.json'].length>projectLimit||!zip['manifest.json']||zip['manifest.json'].length>100000)throw Error('Missing project manifest');
  const manifest=JSON.parse(strFromU8(zip['manifest.json'])),project=migrate(JSON.parse(strFromU8(zip['order.json'])));
  delete zip['manifest.json'];
  if(project.number!==manifest.number||Object.keys(manifest.files).length!==Object.keys(zip).length)throw Error('Package mismatch');
@@ -539,7 +556,7 @@ window.addEventListener("storage",event=>{
  if(at>=0){el("versions").value=String(at);diff()}
 });
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
-el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;el("import").value="";if(f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
+el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;el("import").value="";if(f.size>projectLimit)throw Error("Choose JSON under 1 MB");load(JSON.parse(await f.text()));remember()});
 for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
 const draftKey="adoc.project.draft.2";
 // One step holds the order as text and the attached files with it.
@@ -667,7 +684,7 @@ el("redo").onclick=()=>step(future,past);
 el("draft").onclick=action(()=>{const v=sessionStorage.getItem(draftKey);if(!v)throw Error("No draft");load(JSON.parse(v));remember()});
 el("design").onchange=()=>{brand=preset(el("design").value);refresh();remember()};
 el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f)return;el("brandFile").value="";if(f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
-el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;el("csv").value="";if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await text(f)).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
+el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;el("csv").value="";if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=csvRows(await text(f));grid();refresh();remember();read()});
 el("add").onclick=()=>{if(el("rows").value.split("\n").length<30){el("rows").value+="\nItem;1;0;19;C62";grid();refresh()}};
 function grid(){
  const values=el("rows").value.split("\n");

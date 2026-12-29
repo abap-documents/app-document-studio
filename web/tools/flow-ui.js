@@ -1,7 +1,12 @@
 import {replay} from './flow-engine.js';
 const $=id=>document.getElementById(id);
-const run=fn=>async()=>{try{$('status').textContent='';await fn()}catch(e){$('status').textContent=e.message}};
-const key='adoc.flows.1',all=()=>JSON.parse(localStorage.getItem(key)||'[]');
+const run=fn=>async()=>{try{$('status').textContent='';await fn()}catch(e){$('status').textContent=e.name==='QuotaExceededError'?'The storage of this browser is full. Export the ledger and delete data of this site before you record more.':e.message}};
+const key='adoc.flows.1';
+function all(){
+ let data;try{data=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+ if(!Array.isArray(data)||data.some(v=>typeof v?.name!=='string'||!Array.isArray(v.events)))throw Error('The saved streams in this browser cannot be read.');
+ return data;
+}
 let current,ledger;
 const money=n=>(n/100).toFixed(2)+' '+current.currency;
 function add(parent,tag,text){
@@ -86,7 +91,12 @@ $('record').onclick=run(async()=>{
 });
 $('print').onclick=()=>window.print();
 $('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)]));a.download='ledger.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$('import').onchange=run(async()=>{const f=$('import').files[0];if(!f)return;if(f.size>1000000)throw Error('Maximum 1 MB');create(JSON.parse(await f.text()))});
+$('import').onchange=run(async()=>{const f=$('import').files[0];if(!f)return;
+ // without this, choosing the same file again fires no event
+ $('import').value='';
+ if(f.size>1000000)throw Error('Maximum 1 MB');
+ let stream;try{stream=JSON.parse(await f.text())}catch{throw Error('Invalid stream')}
+ create(stream);});
 run(()=>{
  const raw=sessionStorage.getItem('adoc.flow.input');sessionStorage.removeItem('adoc.flow.input');
  if(raw){

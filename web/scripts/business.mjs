@@ -12,16 +12,17 @@ function source(name,sha){
   git('checkout','-q','--detach',sha);
   return dir;
 }
-const biz=source('abap-business-documents','e193a54891c73791f62e4762e05d0add972de5e9');
-const tpl=source('templates','36211e48a26ad4e0c8cb08e41702cb1690b137b1');
+const biz=source('abap-business-documents','087f1c5c582386f4090457df714a766ee44343cc');
+const tpl=source('templates','7b0fae63ce72e801a1524cf29dc3669880598b8d');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
-fs.copyFileSync(tpl+'/forms.mjs','build/forms.mjs');
+// Forms that do not know the payments show the total where the amount due belongs.
+let forms=fs.readFileSync(tpl+'/forms.mjs','utf8');
+if(!forms.includes('x.dueCents'))forms=forms.replace('money(x.gross)','money(x.dueCents??x.gross)');
+if(!forms.includes('x.dueCents??x.gross'))throw Error('Check form payment field');
+fs.writeFileSync('build/forms.mjs',forms);
 fs.cpSync(tpl+'/letters','build/letters',{recursive:true});
 fs.copyFileSync(tpl+'/messages/catalog.json','build/catalog.json');
-const forms=fs.readFileSync('build/forms.mjs','utf8');
-if(!forms.includes('money(x.gross)'))throw Error('Check form payment field');
-fs.writeFileSync('build/forms.mjs',forms.replace('money(x.gross)','money(x.dueCents??x.gross)'));
 const dir=biz+'/node/output';
 const init = fs.readFileSync(dir+'/init.mjs','utf8');
 const start = init.indexOf('await import("./open-abap-core/_ddic.mjs")');
@@ -42,7 +43,7 @@ await build({
   }}]
 });
 
-const profile=source('app-branding-editor','41c5c7766994695021eb591db04895af23f3a01a');
+const profile=source('app-branding-editor','d13dca7209d8c2066e06577d14feac3738c3aebc');
 fs.copyFileSync(profile+'/web/profile.mjs','build/profile.js');
 await build({stdin:{contents:'export {zipSync,strToU8,unzipSync,strFromU8} from "fflate"',resolveDir:process.cwd()},bundle:true,format:'esm',outfile:'build/archive.js'});
 const licenses=[profile+'/LICENSE',biz+'/LICENSE',tpl+'/LICENSE',biz+'/node_modules/@abaplint/runtime/LICENSE'];
@@ -53,7 +54,7 @@ for(const name of ['core','abap-pdf','abap-chart','abap-label','abap-docx','abap
 for(const name of ['buffer','base64-js','ieee754','fflate']) licenses.push('node_modules/'+name+'/LICENSE');
 fs.writeFileSync('build/business-notices.txt',licenses.map(f=>f+'\n'+fs.readFileSync(f,'utf8')).join('\n\n'));
 
-const layout=source('abap-layout','a307e530827d75e26b19afd2f7c28c448dd90a0c');
+const layout=source('abap-layout','b1ee913f0bb473cec15a7515cdf671c613741c56');
 if(process.env.LOCAL_TEST!=='1')run('npm',['ci'],{cwd:layout,stdio:'inherit'});
 await build({entryPoints:[layout+'/layout.mjs'],bundle:true,format:'esm',outfile:'build/layout.js',minify:true});
 for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.startsWith('.')).map(n=>layout+'/node_modules/'+n)]){
@@ -61,7 +62,7 @@ for(const dir of [layout,...fs.readdirSync(layout+'/node_modules').filter(n=>!n.
 }
 
 fs.cpSync(layout+'/fonts','build/fonts',{recursive:true});
-const vault=source('app-document-archive','1d14321ba1c99a5e81881dc4a2326f69f7d3ffcf');
+const vault=source('app-document-archive','8ca2bf570b9356f1e3851f120e3d8f4ad92ce54c');
 fs.copyFileSync('flow/flow.mjs','build/flow-engine.js');
 fs.copyFileSync(vault+'/web/vault.mjs','build/vault.js');
 for(const dep of [vault])fs.appendFileSync('build/business-notices.txt',fs.readFileSync(dep+'/LICENSE'));

@@ -21,3 +21,5 @@ const free=replay([{id:'O',kind:'ORDER',lines:[{key:'1',qty:3000,value:100},{key
  {id:'I',kind:'INVOICE',lines:[line('D',3000),{...line('D',1000,'2'),position:'2'}]}]);
 assert.equal(free.due,100);assert.equal(free.rows[2].lines.get('2').value,0);
 assert.throws(()=>replay([{id:'O',kind:'ORDER',lines:[{key:'1',qty:1000,value:-1}]}]));
+// an imported file may number its lines
+assert.equal(replay([{id:'O',kind:'ORDER',lines:[{key:1,qty:1000,value:100}]},{id:'D',kind:'DELIVERY',lines:[{source:'O',key:1,position:1,qty:1000}]}]).rows[1].lines.get('1').value,100);
