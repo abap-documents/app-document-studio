@@ -16,12 +16,13 @@ const biz=source('abap-business-documents','e193a54891c73791f62e4762e05d0add972d
 const tpl=source('templates','36211e48a26ad4e0c8cb08e41702cb1690b137b1');
 if(process.env.LOCAL_TEST!=='1')for(const args of [['ci'],['run','auto_transpile']])run('npm',args,{cwd:biz,stdio:'inherit'});
 fs.mkdirSync('build',{recursive:true});
-fs.copyFileSync(tpl+'/forms.mjs','build/forms.mjs');
+// Forms that do not know the payments show the total where the amount due belongs.
+let forms=fs.readFileSync(tpl+'/forms.mjs','utf8');
+if(!forms.includes('x.dueCents'))forms=forms.replace('money(x.gross)','money(x.dueCents??x.gross)');
+if(!forms.includes('x.dueCents??x.gross'))throw Error('Check form payment field');
+fs.writeFileSync('build/forms.mjs',forms);
 fs.cpSync(tpl+'/letters','build/letters',{recursive:true});
 fs.copyFileSync(tpl+'/messages/catalog.json','build/catalog.json');
-const forms=fs.readFileSync('build/forms.mjs','utf8');
-if(!forms.includes('money(x.gross)'))throw Error('Check form payment field');
-fs.writeFileSync('build/forms.mjs',forms.replace('money(x.gross)','money(x.dueCents??x.gross)'));
 const dir=biz+'/node/output';
 const init = fs.readFileSync(dir+'/init.mjs','utf8');
 const start = init.indexOf('await import("./open-abap-core/_ddic.mjs")');

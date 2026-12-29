@@ -4,13 +4,17 @@ import {zipSync,strToU8,unzipSync,strFromU8} from './archive.js';
 (async()=>{
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=t;
-const action=fn=>async event=>{try{await fn(event)}catch(e){status(e.message)}};
+// the browser names a full storage in its own words
+const reason=e=>e?.name==="QuotaExceededError"?"The storage of this browser is full. Export JSON or generate the project ZIP to keep this order, then delete saved revisions.":e?.message||"The browser refused to store the files.";
+const action=fn=>async event=>{try{await fn(event)}catch(e){status(reason(e))}};
 const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote","tiers","paid","credits"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
 let trail=[],leaving=false,snapshots={},brand=preset("Modern");
 const initial=Object.fromEntries(ids.map(k=>[k,el(k).value]));
 for(const name of Object.keys(themes))el("design").add(new Option(name,name));
 const get=()=>({pricing:el("pricing").value,...Object.fromEntries(ids.map(k=>[k,el(k).value.trim()])),snapshots,brand,trail,schema:2});
+// The limits of an order count its data. The indented file this page writes can have twice that size and more.
+const projectLimit=1000000;
 const names={html_editor:"HTML",text_editor:"Text",docx_editor:"Word",chart_editor:"Chart",label_editor:"Label",einv_viewer:"Invoice"};
 const viewSnapshot=()=>{el("detail").textContent=JSON.stringify(snapshots[el("snapshots").value],null,2)||""};
 function display(){
@@ -281,7 +285,7 @@ function refresh(){
  el("brandBar").textContent=brand.header+" · "+brand.name;
  if(brand.logo){const img=new Image();img.src=brand.logo;el("brandBar").prepend(img)}
  el("balance").textContent="";
- try{const x=read();el("balance").textContent="Net "+(x.net/100).toFixed(2)+" · VAT "+((x.gross-x.net)/100).toFixed(2)+" · Total "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
+ try{const x=read();el("balance").textContent="Net "+(x.net/100).toFixed(2)+" · VAT "+((x.gross-x.net-x.rounding)/100).toFixed(2)+(x.rounding?" · Rounding "+(x.rounding/100).toFixed(2):"")+" · Total "+(x.gross/100).toFixed(2)+" "+x.currency}catch(e){el("balance").textContent=e.message}
  try{el("preview").textContent=message(read()).preview}catch(e){el("preview").textContent=e.message}
  diff();
 }
@@ -418,7 +422,12 @@ async function revision(){
   value.fileId=crypto.randomUUID();
   await storeFiles(value.fileId,Array.from(el('originals').files));
  }
- localStorage.setItem(key,JSON.stringify([value,...saved()]));
+ try{localStorage.setItem(key,JSON.stringify([value,...saved()]))}
+ catch(e){
+  // without the revision nothing leads to its files
+  if(value.fileId)await storeFiles(value.fileId,null);
+  throw e;
+ }
 }
 async function openRevision(value){
  if(!value)throw Error('Select a saved revision');
@@ -439,7 +448,7 @@ el('openZip').onchange=action(async()=>{
   if(seen.has(e.name)||seen.size>=64||sum>64000000||!/^([\w.-]+\/)?[\w.-]+$/.test(e.name)||e.name.split('/').includes('..'))throw Error('Invalid archive entry');
   seen.add(e.name);return true;
  }});
- if(!zip['order.json']||zip['order.json'].length>250000||!zip['manifest.json']||zip['manifest.json'].length>100000)throw Error('Missing project manifest');
+ if(!zip['order.json']||zip['order.json'].length>projectLimit||!zip['manifest.json']||zip['manifest.json'].length>100000)throw Error('Missing project manifest');
  const manifest=JSON.parse(strFromU8(zip['manifest.json'])),project=migrate(JSON.parse(strFromU8(zip['order.json'])));
  delete zip['manifest.json'];
  if(project.number!==manifest.number||Object.keys(manifest.files).length!==Object.keys(zip).length)throw Error('Package mismatch');
@@ -539,7 +548,7 @@ window.addEventListener("storage",event=>{
  if(at>=0){el("versions").value=String(at);diff()}
 });
 el("export").onclick=action(()=>{read();link("order.json",JSON.stringify(get(),null,2)).click()});
-el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;el("import").value="";if(f.size>250000)throw Error("Choose JSON under 250 KB");load(JSON.parse(await f.text()));remember()});
+el("import").onchange=action(async()=>{const f=el("import").files[0];if(!f)return;el("import").value="";if(f.size>projectLimit)throw Error("Choose JSON under 1 MB");load(JSON.parse(await f.text()));remember()});
 for(const k of ids)el(k).oninput=()=>{if(k==="rows")grid();refresh()};
 const draftKey="adoc.project.draft.2";
 // One step holds the order as text and the attached files with it.

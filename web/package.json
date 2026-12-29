@@ -6,7 +6,7 @@
   "scripts": {
     "build": "cd .. && adoc-app-deps --web && cd web && webpack --mode production && node scripts/home.mjs && node scripts/business.mjs",
     "serve": "adoc-app-serve",
-    "test": "node flow/test.mjs && node scripts/smoke.mjs && node scripts/scenarios.mjs && node scripts/balances.mjs && node scripts/roundtrip.mjs && node scripts/revisions.mjs"
+    "test": "node flow/test.mjs && node scripts/smoke.mjs && node scripts/scenarios.mjs && node scripts/balances.mjs && node scripts/roundtrip.mjs && node scripts/revisions.mjs && node scripts/storage.mjs"
   },
   "license": "MIT",
   "devDependencies": {

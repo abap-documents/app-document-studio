@@ -83,6 +83,12 @@ for(const [id,stage] of Object.entries({save:"Draft",review:"Review",approve:"Ap
   historyList();
  };
 }
+// an editor on Windows may save text in the code page of Windows or in UTF-16
+function decode(data){
+ const [a,b]=new Uint8Array(data),mark=a===0xff&&b===0xfe?"utf-16le":a===0xfe&&b===0xff?"utf-16be":"";
+ if(mark)return new TextDecoder(mark).decode(data);
+ try{return new TextDecoder("utf-8",{fatal:true}).decode(data)}catch{return new TextDecoder("windows-1252").decode(data)}
+}
 function load(v){
  v=modern(v);
  if(!v||!ids.every(k=>typeof v[k]==="string"))return say("Select a valid version.");
@@ -95,9 +101,12 @@ el("append").onclick=()=>{
  check();
 };
 el("file").onchange=async e=>{
- const file=e.target.files[0];if(!file)return;if(file.size>500000)return say("Choose a file up to 500 KB.");
- try{const t=await file.text();if(file.name.endsWith(".txt")){el("en").value=t;check()}else load(JSON.parse(t))}
- catch{say("Invalid file")}
+ const file=e.target.files[0];if(!file)return;
+ // without this, choosing the same file again fires no event
+ e.target.value="";
+ if(file.size>500000)return say("Choose a file up to 500 KB.");
+ try{const t=decode(await file.arrayBuffer());if(file.name.endsWith(".txt")){el("en").value=t;check()}else load(JSON.parse(t))}
+ catch{return say("Invalid file")}
 };
 el("clear").onclick=()=>{if(confirm("Erase saved Studio versions, favorites and recent tools?")){localStorage.removeItem(key);location.reload()}};
 el("json").onclick=()=>download("translation.json",JSON.stringify(current(),null,2));

@@ -2,6 +2,16 @@
 
 ## 0.9.1
 
+A full browser storage is named with what to do, on the project page and in the document flow. The status line showed "Failed to execute 'setItem' on 'Storage'", and the attached files of the revision that was not saved stayed in the browser for good.
+
+A project with a large editor snapshot can be opened from its own JSON file and ZIP. Both are indented and were refused from 250 KB on, with "Choose JSON under 250 KB" and "Missing project manifest"; the limit is 1 MB.
+
+The rounding of a final invoice is shown as rounding beside the totals and in the proof sheet. It was part of the VAT.
+
+The document flow reads a ledger with numbers as line IDs, which was refused with "Wrong source line". A file that holds no stream and damaged saved streams are named, and the same file can be chosen twice in a row.
+
+A text file in the Windows code page or in UTF-16 keeps its umlauts in the text block library.
+
 Delete revision, Load and Duplicate use the revision that is selected. With the project page open in two tabs, a revision saved in one tab moved the entries of the other: Delete there removed the newly saved order instead of the selected one. The list now follows the other tab as well.
 
 The project page works in a browser that blocks storage and with damaged data in it. Generate, Save and Export stayed disabled, although only saving needs the storage. Saved orders that cannot be read are named as that and are not overwritten; the start page no longer loses its library or its project list over a damaged entry.

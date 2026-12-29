@@ -11,7 +11,8 @@ export function replay(events){
   if(['ORDER','DELIVERY','INVOICE','FINAL','RETURN'].includes(e.kind)){
    if(!e.lines?.length)throw Error('Select at least one line');
    for(const line of e.lines){
-    const {source,key,qty}=line;
+    // an imported file may number its lines
+    const {source,qty}=line,key=line.key==null?'':String(line.key);
     if(!key||doc.lines.has(key))throw Error('Use distinct line IDs');
     let value=line.value;
     if(e.kind==='ORDER'){
@@ -19,7 +20,7 @@ export function replay(events){
      // an item free of charge has the value zero
      if(value!==0)check(value,1e13);
     }else{
-     const parent=link(source),from=parent.lines.get(line.position);
+     const parent=link(source),from=parent.lines.get(String(line.position));
      if(!from||parent.kind!==({DELIVERY:'ORDER',INVOICE:'DELIVERY',FINAL:'DELIVERY',RETURN:'DELIVERY'})[e.kind])throw Error('Wrong source line');
      const returned=e.kind==='RETURN';
      const used=returned?from.returned:from.used;

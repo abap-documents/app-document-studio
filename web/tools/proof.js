@@ -74,7 +74,7 @@ export async function proof(x){
   if(start+10>=x.items.length){
    box(m+1082,3,b.accent);
    if(!logistics){
-    text('Net '+money(x.net)+'   /   Tax '+money(x.gross-x.net),m+1135);
+    text('Net '+money(x.net)+'   /   Tax '+money(x.gross-x.net-x.rounding)+(x.rounding?'   /   Rounding '+money(x.rounding):''),m+1135);
     if(x.received)text('Applied '+money(x.received),m+1185);
     text(forms[x.kind][3]+' '+money(x.dueCents),m+1250,w,w,b.primary,36,true,true);
    }
