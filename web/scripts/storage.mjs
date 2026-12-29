@@ -13,6 +13,10 @@ const download=async selector=>{const [file]=await Promise.all([p.waitForEvent('
 const stored=()=>p.evaluate(()=>new Promise((ok,fail)=>{const r=indexedDB.open('adoc.local.files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onerror=()=>fail(r.error);r.onsuccess=()=>{const q=r.result.transaction('files').objectStore('files').getAllKeys();q.onsuccess=()=>{r.result.close();ok(q.result.length)}}}));
 try{
  await open();
+ // The generators are loaded when they are needed first: without a connection the page says so, and the next try works.
+ await p.context().setOffline(true);await p.click('#generate');
+ await p.waitForFunction(()=>/^The generator could not be loaded[.]/.test(document.querySelector('#status').textContent));
+ await p.context().setOffline(false);await p.click('#generate');await p.waitForSelector('#bundle a');
  // A label with many elements: 130 KB of data, more than 250 KB once the file is indented.
  await p.fill('#buyer','South GmbH');
  const project=JSON.parse((await download('#export')).toString());

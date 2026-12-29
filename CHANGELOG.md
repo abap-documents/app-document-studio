@@ -28,6 +28,8 @@ A CSV file saved in the Windows code page, as Excel does by default, keeps its u
 
 A CSV file from a spreadsheet with a decimal comma can be imported: `2,5` and `1.234,56` are read as numbers, quotes around a cell and empty last columns are dropped. Such files ended in "Check item 1".
 
+Without a connection Generate says that the generator could not be loaded and works on the next try. The status line showed "Failed to fetch dynamically imported module".
+
 The team server answers "503 Service Unavailable" when another process holds the database for longer than ten seconds; the request ended in an unhandled error.
 
 The document history and the two navigation areas of the start page have names a screen reader can announce.

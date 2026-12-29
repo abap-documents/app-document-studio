@@ -5,7 +5,8 @@ import {zipSync,strToU8,unzipSync,strFromU8} from './archive.js';
 const el=id=>document.getElementById(id);
 const status=t=>el("status").textContent=t;
 // the browser names a full storage in its own words
-const reason=e=>e?.name==="QuotaExceededError"?"The storage of this browser is full. Export JSON or generate the project ZIP to keep this order, then delete saved revisions.":e?.message||"The browser refused to store the files.";
+const reason=e=>e?.name==="QuotaExceededError"?"The storage of this browser is full. Export JSON or generate the project ZIP to keep this order, then delete saved revisions.":
+ e instanceof TypeError&&/dynamically imported module|module script/i.test(e.message)?"The generator could not be loaded. Check the connection and try again.":e?.message||"The browser refused to store the files.";
 const action=fn=>async event=>{try{await fn(event)}catch(e){status(reason(e))}};
 const ids=["name","seller","buyer","number","rows","message","kind","currency","issued","due","address","terms","reference","adjustment","apply","detailNote","tiers","paid","credits"],key="adoc.orders.1";
 const catalog=await (await fetch("catalog.json")).json();
