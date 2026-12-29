@@ -133,6 +133,13 @@ function link(name,data){
 const frame=document.querySelector("iframe");
 let expectedFiles;
 // a spreadsheet saves CSV in the code page of Windows unless it is told to use UTF-8
+// A spreadsheet separates by semicolons where the comma is the decimal sign, quotes cells and fills up empty columns.
+const csvRows=csv=>csv.trim().split(/\r?\n/).map((line,i)=>{
+ const cells=Array.from((';'+line).matchAll(/;\s*(?:"((?:[^"]|"")*)"\s*(?=;|$)|([^;]*))/g),([,quoted,plain])=>(quoted?.replaceAll('""','"')??plain).trim());
+ if(cells.some(c=>c.includes(';')))throw Error('Line '+(i+1)+' of the CSV file: remove the semicolon from the item name');
+ while(cells.length>3&&!cells.at(-1))cells.pop();
+ return cells.map((c,n)=>n&&/^(\d+|\d{1,3}(\.\d{3})+),\d+$/.test(c)?c.replaceAll('.','').replace(',','.'):c).join(';');
+}).join('\n').replace(/^item;quantity;price[^\n]*\n/i,'');
 const text=async file=>{
  const data=await file.arrayBuffer(),[a,b]=new Uint8Array(data);
  const mark=a===0xff&&b===0xfe?"utf-16le":a===0xfe&&b===0xff?"utf-16be":"";
@@ -676,7 +683,7 @@ el("redo").onclick=()=>step(future,past);
 el("draft").onclick=action(()=>{const v=sessionStorage.getItem(draftKey);if(!v)throw Error("No draft");load(JSON.parse(v));remember()});
 el("design").onchange=()=>{brand=preset(el("design").value);refresh();remember()};
 el("brandFile").onchange=action(async()=>{const f=el("brandFile").files[0];if(!f)return;el("brandFile").value="";if(f.size>160000)throw Error("Choose a brand JSON up to 160 KB");brand=validate(JSON.parse(await f.text()));refresh();remember()});
-el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;el("csv").value="";if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=(await text(f)).trim().replace(/^item;quantity;price[^\n]*\n/i,"");grid();refresh();remember();read()});
+el("csv").onchange=action(async()=>{const f=el("csv").files[0];if(!f)return;el("csv").value="";if(f.size>5000)throw Error("Choose a CSV file up to 5 KB");el("rows").value=csvRows(await text(f));grid();refresh();remember();read()});
 el("add").onclick=()=>{if(el("rows").value.split("\n").length<30){el("rows").value+="\nItem;1;0;19;C62";grid();refresh()}};
 function grid(){
  const values=el("rows").value.split("\n");

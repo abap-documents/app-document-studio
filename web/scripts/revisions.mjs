@@ -66,6 +66,15 @@ try{
   await p.waitForFunction(()=>document.querySelector('#rows').value==='D\u00fcbel;4;1.50');
   assert.equal(await p.inputValue('#csv'),'');
  }
+ // Excel in a country with a decimal comma: quoted cells, thousands points, empty last columns.
+ const excel=text=>p.setInputFiles('#csv',{name:'excel.csv',mimeType:'text/csv',buffer:Buffer.from(text,'latin1')});
+ await excel('item;quantity;price;VAT;unit\r\n"Pump 3/4"" steel";2,5;1.234,56;7,7;HUR\r\nBolt, long;1000;0,05;;\r\n');
+ await p.waitForFunction(()=>document.querySelector('#rows').value==='Pump 3/4" steel;2.5;1234.56;7.7;HUR\nBolt, long;1000;0.05');
+ await p.click('#generate');await p.waitForSelector('#bundle a');
+ await excel('"Pump; steel";2;5\n');
+ await p.waitForFunction(()=>document.querySelector('#status').textContent==='Line 1 of the CSV file: remove the semicolon from the item name');
+ assert.ok((await p.inputValue('#rows')).startsWith('Pump 3/4'));
+ await p.fill('#rows','D\u00fcbel;4;1.50');
  // The extracted copies arrive without the folder they have in the ZIP.
  await p.click('#generate');await p.waitForSelector('#bundle a');
  const zip=unzipSync(new Uint8Array(await p.evaluate(async()=>Array.from(new Uint8Array(await (await fetch(document.querySelector('#bundle a').href)).arrayBuffer())))));

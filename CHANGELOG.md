@@ -26,6 +26,8 @@ Undo and Redo keep the attached files; the files were dropped with every step an
 
 A CSV file saved in the Windows code page, as Excel does by default, keeps its umlauts. The same CSV, JSON, design or ZIP file can be chosen twice in a row.
 
+A CSV file from a spreadsheet with a decimal comma can be imported: `2,5` and `1.234,56` are read as numbers, quotes around a cell and empty last columns are dropped. Such files ended in "Check item 1".
+
 The team server answers "503 Service Unavailable" when another process holds the database for longer than ten seconds; the request ended in an unhandled error.
 
 The document history and the two navigation areas of the start page have names a screen reader can announce.
